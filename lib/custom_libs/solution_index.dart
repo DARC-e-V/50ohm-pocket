@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 typedef SolutionIndexAssetLoader = Future<String> Function(String path);
 
 class SolutionIndex {
-  static const assetPath = 'assets/questions/solutions.json';
+  static const assetPath = 'assets/questions3/solutions.json';
   static Set<String> _questionIds = const {};
 
   static Future<void> load({SolutionIndexAssetLoader? loadAsset}) async {

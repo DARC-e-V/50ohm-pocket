@@ -1,7 +1,7 @@
 # Lernstand: Ereignisprotokoll und Migration
 
 Die einmalige Migration des alten positionsbasierten Lernstands verwendet
-`assets/questions/legacy_v1.json`. Dieser eingefrorene Schnappschuss entkoppelt
+`assets/migrations/legacy_v1.json`. Dieser eingefrorene Schnappschuss entkoppelt
 die Migration von späteren Änderungen an Kapiteln und Abschnitten. Erst nach
 dem Start und der Migration lädt die Oberfläche die aktuellen Kursdateien.
 

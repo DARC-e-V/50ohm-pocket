@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 const _editions = ['N', 'E', 'NE', 'A', 'EA', 'NEA'];
-const _defaultQuestionIndexUrl = 'https://50ohm.de/assets/question_index.json';
-const _defaultTocBaseUrl = 'https://50ohm.de/assets/toc';
+const _defaultQuestionIndexUrl = 'https://50ohm.de/past/assets/question_index.json';
+const _defaultTocBaseUrl = 'https://50ohm.de/past/assets/toc';
 
 Future<void> main(List<String> arguments) async {
   final options = _options(arguments);
@@ -18,9 +18,9 @@ Future<void> main(List<String> arguments) async {
   final indexSource = options['question-index'] ?? _defaultQuestionIndexUrl;
   final tocBaseUrl = options['toc-base-url'] ?? _defaultTocBaseUrl;
 
-  final questionsDirectory = Directory('assets/questions');
+  final questionsDirectory = Directory('assets/questions3');
   final catalogFile = File('${questionsDirectory.path}/Questions.json');
-  final legacySnapshot = File('${questionsDirectory.path}/legacy_v1.json');
+  final legacySnapshot = File('assets/migrations/legacy_v1.json');
 
   if (!legacySnapshot.existsSync()) {
     throw StateError(

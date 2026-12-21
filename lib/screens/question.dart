@@ -531,10 +531,10 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
         padding: const EdgeInsets.all(8.0),
         child: ColorFiltered(
             colorFilter: colorFilter,
-            child: Image.asset("assets/svgs/$url.png", width: imageScaleWidth)),
+            child: Image.asset("assets/svgs3/$url.png", width: imageScaleWidth)),
       );
     } else {
-      image = SvgPicture.asset("assets/svgs/$url.svg",
+      image = SvgPicture.asset("assets/svgs3/$url.svg",
           colorFilter: colorFilter, width: imageScaleWidth);
     }
     ;

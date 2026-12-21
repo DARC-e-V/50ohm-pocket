@@ -2,11 +2,11 @@
 
 Die geführten Kurse werden ab sofort aus drei Quellen erzeugt:
 
-- `https://50ohm.de/assets/question_index.json` liefert Editions- und
+- `https://50ohm.de/past/assets/question_index.json` liefert Editions- und
   Section-Zuordnung sowie vorhandene Lösungswege.
-- `https://50ohm.de/assets/toc/*.json` legt Kapitel- und Section-Reihenfolge
+- `https://50ohm.de/past/assets/toc/*.json` legt Kapitel- und Section-Reihenfolge
   fest und liefert die Links zu den Lernvideos von DL2YMR.
-- Die mit der App ausgelieferte `assets/questions/Questions.json` liefert
+- Die mit der App ausgelieferte `assets/questions3/Questions.json` liefert
   Fragetexte, Antworten und Bilder.
 
 ## Bedeutung der Editionen
@@ -41,11 +41,11 @@ Vom Repository-Wurzelverzeichnis aus aktualisieren:
 ```
 
 Das Skript benötigt keine lokalen Nachbar-Repositories und zieht sich den
-aktuellen Index von 50ohm.de. Es schreibt erst dann Dateien, wenn Index,
-sämtliche TOCs und alle sechs Lernwege vollständig geprüft wurden. Fehlende,
+Index der dritten Auflage von 50ohm.de/past. Es schreibt erst dann Dateien,
+wenn Index, sämtliche TOCs und alle sechs Lernwege vollständig geprüft wurden. Fehlende,
 unbekannte oder doppelte Frage-IDs sowie ungültige oder widersprüchliche
 Video-Zuordnungen führen zum Abbruch. Es aktualisiert die sechs Kursdateien,
-`assets/questions/solutions.json` und `assets/questions/videos.json`.
+`assets/questions3/solutions.json` und `assets/questions3/videos.json`.
 
 Die App lädt diese Daten nicht selbstständig. Aktualisierungen werden geprüft,
 gemeinsam mit einem App-Release ausgeliefert und funktionieren anschließend
@@ -53,7 +53,7 @@ vollständig offline.
 
 ## Alte Lernstände
 
-`assets/questions/legacy_v1.json` ist ein unveränderlicher Schnappschuss der
+`assets/migrations/legacy_v1.json` ist ein unveränderlicher Schnappschuss der
 alten positionsbasierten Struktur. Die Migration liest ausschließlich diesen
 Schnappschuss und schreibt Ereignisse mit stabilen Frage-IDs. Deshalb darf die
 Datei beim späteren Aktualisieren der Kapitel nicht neu erzeugt oder ersetzt

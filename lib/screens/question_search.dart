@@ -97,7 +97,7 @@ class _QuestionSearchPageState extends State<QuestionSearchPage> {
   Future<void> _loadCatalog() async {
     try {
       final raw =
-          await rootBundle.loadString('assets/questions/Questions.json');
+          await rootBundle.loadString('assets/questions3/Questions.json');
       final catalog = jsonDecode(raw) as Map<String, dynamic>;
       final questions = buildQuestionSearchIndex(catalog);
       if (!mounted) return;

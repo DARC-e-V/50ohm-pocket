@@ -348,7 +348,7 @@ void main() {
   });
 
   test('question search finds questions by number only', () async {
-    final raw = await rootBundle.loadString('assets/questions/Questions.json');
+    final raw = await rootBundle.loadString('assets/questions3/Questions.json');
     final catalog = jsonDecode(raw) as Map<String, dynamic>;
     final questions = buildQuestionSearchIndex(catalog);
 
@@ -551,7 +551,7 @@ void main() {
   test('free learning overview merges all catalog parts of the course',
       () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final expectedQuestionIds = <String>{};
 
     for (final mainChapter in freeLearningMainChaptersForClasses({1})) {
@@ -653,7 +653,7 @@ void main() {
 
   test('real catalog loads all free learning pages', () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final catalog = jsonDecode(rawCatalog) as Map<String, dynamic>;
 
     for (final mainChapter in fullCatalogMainChapters) {
@@ -670,7 +670,7 @@ void main() {
   test('real catalog is non-empty on every page exposed for a course',
       () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final selectableCourses = <Set<int>>[
       {1},
       {2},
@@ -700,7 +700,7 @@ void main() {
   test('upgrade catalog contains exactly the selected additional classes',
       () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final cases = [
       (classes: <int>{2}, expectedQuestions: 463),
       (classes: <int>{3}, expectedQuestions: 716),
@@ -733,7 +733,7 @@ void main() {
 
     for (final entry in expectedCounts.entries) {
       final course = jsonDecode(
-        await rootBundle.loadString('assets/questions/${entry.key}.json'),
+        await rootBundle.loadString('assets/questions3/${entry.key}.json'),
       );
       final ids = _allQuestionIds(course);
       expect(ids, hasLength(entry.value), reason: entry.key);
@@ -741,7 +741,7 @@ void main() {
     }
 
     final aCourse = jsonDecode(
-      await rootBundle.loadString('assets/questions/A.json'),
+      await rootBundle.loadString('assets/questions3/A.json'),
     );
     final aQuestions = _questionsById(aCourse);
     expect(aQuestions['EI303']?['class'], '2');

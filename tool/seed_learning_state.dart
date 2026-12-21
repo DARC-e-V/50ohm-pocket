@@ -27,7 +27,7 @@ Future<void> main(List<String> arguments) async {
       throw StateError('Unsupported course: $courseId');
     }
 
-    final courseFile = File('assets/questions/$courseId.json');
+    final courseFile = File('assets/questions3/$courseId.json');
     final course = jsonDecode(await courseFile.readAsString());
     final groups = _questionGroups(course);
     final deviceId = settingsBox.get('learningStateDeviceId')?.toString() ??

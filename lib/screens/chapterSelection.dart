@@ -71,7 +71,7 @@ Future<List<String>> loadFreeLearningOverviewQuestionIds(
   Iterable<int> selectedClasses,
 ) async {
   final rawCatalog =
-      await rootBundle.loadString('assets/questions/Questions.json');
+      await rootBundle.loadString('assets/questions3/Questions.json');
   return freeLearningOverviewQuestionIds(
     jsonDecode(rawCatalog) as Map<String, dynamic>,
     selectedClasses,
@@ -204,7 +204,7 @@ class _LearningmoduleState extends State<Learningmodule> {
                     itemBuilder: (content, index) {
                       return chapterbuilder(
                         context,
-                        'assets/questions/Questions.json',
+                        'assets/questions3/Questions.json',
                         freeLearningPages[index],
                         overviewQuestionIds: overviewQuestionIds,
                         swipeHint: freeLearningSwipeHintForClasses(
@@ -539,17 +539,17 @@ class _LearningmoduleState extends State<Learningmodule> {
     print(DatabaseWidget.of(context).settings_database.get("Klasse"));
     switch (DatabaseWidget.of(context).settings_database.get("Klasse")) {
       case [1]:
-        return chapterbuilder(context, 'assets/questions/N.json', -1);
+        return chapterbuilder(context, 'assets/questions3/N.json', -1);
       case [1, 2]:
-        return chapterbuilder(context, 'assets/questions/NE.json', -1);
+        return chapterbuilder(context, 'assets/questions3/NE.json', -1);
       case [1, 2, 3]:
-        return chapterbuilder(context, 'assets/questions/NEA.json', -1);
+        return chapterbuilder(context, 'assets/questions3/NEA.json', -1);
       case [2]:
-        return chapterbuilder(context, 'assets/questions/E.json', -1);
+        return chapterbuilder(context, 'assets/questions3/E.json', -1);
       case [3]:
-        return chapterbuilder(context, 'assets/questions/A.json', -1);
+        return chapterbuilder(context, 'assets/questions3/A.json', -1);
       case [2, 3]:
-        return chapterbuilder(context, 'assets/questions/EA.json', -1);
+        return chapterbuilder(context, 'assets/questions3/EA.json', -1);
     }
   }
 }

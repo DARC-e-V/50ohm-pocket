@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 typedef VideoIndexAssetLoader = Future<String> Function(String path);
 
 class VideoIndex {
-  static const assetPath = 'assets/questions/videos.json';
+  static const assetPath = 'assets/questions3/videos.json';
   static Map<String, String> _questionUrls = const {};
 
   static Future<void> load({VideoIndexAssetLoader? loadAsset}) async {

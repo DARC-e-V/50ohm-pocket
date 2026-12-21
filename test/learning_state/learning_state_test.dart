@@ -249,7 +249,7 @@ void main() {
 
     final result = await migrator.migrateIfNeeded();
 
-    expect(result.selectedCourseAsset, 'assets/questions/E.json');
+    expect(result.selectedCourseAsset, 'assets/questions3/E.json');
     expect(result.migratedEvents, 3);
     expect(result.unresolvedScores, 1);
     expect(repository.scoreForQuestion('EA111'), 2);
@@ -332,7 +332,7 @@ void main() {
 
     // A moved chapter in the current course must not affect the frozen map.
     final currentE = jsonDecode(
-      await rootBundle.loadString('assets/questions/E.json'),
+      await rootBundle.loadString('assets/questions3/E.json'),
     );
     expect(_questionIds(currentE), contains('EA111'));
     expect((courses['E'] as Map)['[-1][0][0]'][0], 'EA111');
@@ -358,20 +358,20 @@ void main() {
     );
 
     final nIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions/N.json')),
+      jsonDecode(await rootBundle.loadString('assets/questions3/N.json')),
     );
     final eIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions/E.json')),
+      jsonDecode(await rootBundle.loadString('assets/questions3/E.json')),
     );
     final neIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions/NE.json')),
+      jsonDecode(await rootBundle.loadString('assets/questions3/NE.json')),
     );
     final neaIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions/NEA.json')),
+      jsonDecode(await rootBundle.loadString('assets/questions3/NEA.json')),
     );
     final catalogIds = _questionIds(
       jsonDecode(
-        await rootBundle.loadString('assets/questions/Questions.json'),
+        await rootBundle.loadString('assets/questions3/Questions.json'),
       ),
     );
 

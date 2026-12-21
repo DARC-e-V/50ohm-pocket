@@ -1,4 +1,8 @@
 # Miscellaneous
+# Local catalog analysis artifacts
+/docs/catalog4-analysis/
+/docs/catalog4-analysis.md
+
 *.class
 *.lock
 *.log

@@ -43,7 +43,7 @@ class _ExamSimulationPageState extends State<ExamSimulationPage> {
   Future<void> _loadCatalog() async {
     try {
       final raw =
-          await rootBundle.loadString('assets/questions/Questions.json');
+          await rootBundle.loadString('assets/questions3/Questions.json');
       final catalog = buildExamCatalog(
         jsonDecode(raw) as Map<String, dynamic>,
       );
@@ -738,8 +738,8 @@ class _ExamPicture extends StatelessWidget {
           ])
         : null;
     final image = pngPictures.contains(id)
-        ? Image.asset('assets/svgs/$id.png', width: width)
-        : SvgPicture.asset('assets/svgs/$id.svg', width: width);
+        ? Image.asset('assets/svgs3/$id.png', width: width)
+        : SvgPicture.asset('assets/svgs3/$id.svg', width: width);
     return Center(
       child: InteractiveViewer(
         boundaryMargin: const EdgeInsets.all(20),

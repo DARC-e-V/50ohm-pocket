@@ -23,17 +23,17 @@ class CourseClass {
   // Helper to determine the right course material at given path
   static String getCourseResourcePath(Set<int> course) {
     if (setEquals(course, CourseClass.COURSE_CLASS_N)) {
-      return 'assets/questions/N.json';
+      return 'assets/questions3/N.json';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_NE)) {
-      return 'assets/questions/NE.json';
+      return 'assets/questions3/NE.json';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_NEA)) {
-      return 'assets/questions/NEA.json';
+      return 'assets/questions3/NEA.json';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_E)) {
-      return 'assets/questions/E.json';
+      return 'assets/questions3/E.json';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_A)) {
-      return 'assets/questions/A.json';
+      return 'assets/questions3/A.json';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_EA)) {
-      return 'assets/questions/EA.json';
+      return 'assets/questions3/EA.json';
     }
     throw Exception('Invalid course provided');
   }
