@@ -539,17 +539,17 @@ class _LearningmoduleState extends State<Learningmodule> {
     print(DatabaseWidget.of(context).settings_database.get("Klasse"));
     switch (DatabaseWidget.of(context).settings_database.get("Klasse")) {
       case [1]:
-        return chapterbuilder(context, 'assets/questions3/N.json', -1);
+        return chapterbuilder(context, 'N', -1);
       case [1, 2]:
-        return chapterbuilder(context, 'assets/questions3/NE.json', -1);
+        return chapterbuilder(context, 'NE', -1);
       case [1, 2, 3]:
-        return chapterbuilder(context, 'assets/questions3/NEA.json', -1);
+        return chapterbuilder(context, 'NEA', -1);
       case [2]:
-        return chapterbuilder(context, 'assets/questions3/E.json', -1);
+        return chapterbuilder(context, 'E', -1);
       case [3]:
-        return chapterbuilder(context, 'assets/questions3/A.json', -1);
+        return chapterbuilder(context, 'A', -1);
       case [2, 3]:
-        return chapterbuilder(context, 'assets/questions3/EA.json', -1);
+        return chapterbuilder(context, 'EA', -1);
     }
   }
 }

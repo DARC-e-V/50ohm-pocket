@@ -2,14 +2,20 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:fuenfzigohm/learning_state/answer_event.dart';
 import 'package:fuenfzigohm/learning_state/learning_state_repository.dart';
 import 'package:fuenfzigohm/learning_state/legacy_progress_migrator.dart';
 import 'package:fuenfzigohm/learning_state/practice_question_selector.dart';
 import 'package:fuenfzigohm/learning_state/reset_learning_state.dart';
+import 'package:fuenfzigohm/screens/chapterSelection.dart';
+import 'package:fuenfzigohm/screens/practice.dart';
+import 'package:fuenfzigohm/screens/question.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,6 +42,77 @@ void main() {
   tearDownAll(() async {
     await Hive.close();
     await hiveDirectory.delete(recursive: true);
+  });
+
+  testWidgets('guided learning loads the indexed course with existing progress',
+      (tester) async {
+    final repository = LearningStateRepository(
+      eventsBox: eventsBox,
+      settingsBox: settingsBox,
+    );
+    await tester.runAsync(() async {
+      await settingsBox.put('Klasse', [1]);
+      await edition3Catalog.load();
+      for (var i = 0; i < 3; i++) {
+        await repository.recordAnswer(
+          questionId: 'NA102',
+          correct: true,
+          selectedAnswerKey: 'a',
+        );
+      }
+    });
+    await tester.pumpWidget(DatabaseWidget(
+      settings_database: settingsBox,
+      prog_database: legacyProgressBox,
+      bookmarks_database: legacyProgressBox,
+      learningStateRepository: repository,
+      child: MaterialApp(home: Learningmodule()),
+    ));
+    // The shared catalog was loaded outside the fake widget clock.
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('Klasse N'), findsOneWidget);
+    expect(find.text('Erste Schritte'), findsOneWidget);
+    expect(find.text('Gelernt: 1'), findsOneWidget);
+    expect(find.text('Konnte die Fragen nicht laden'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Der erste Schritt'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.text('Der erste Schritt'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.byType(Question), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('practice opens the previously answered question from the index',
+      (tester) async {
+    final repository = LearningStateRepository(
+      eventsBox: eventsBox,
+      settingsBox: settingsBox,
+    );
+    await tester.runAsync(() async {
+      await settingsBox.put('Klasse', [1]);
+      await edition3Catalog.load();
+      await repository.recordAnswer(
+        questionId: 'NA102',
+        correct: false,
+        selectedAnswerKey: 'b',
+      );
+    });
+    await tester.pumpWidget(DatabaseWidget(
+      settings_database: settingsBox,
+      prog_database: legacyProgressBox,
+      bookmarks_database: legacyProgressBox,
+      learningStateRepository: repository,
+      child: const MaterialApp(home: PracticePage()),
+    ));
+    await tester.tap(find.text('Übung starten'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.byType(Question), findsOneWidget);
+    expect(find.text('NA102'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(eventsBox.length, 1);
   });
 
   test('answer log projects scores by stable question id', () async {
@@ -331,9 +408,7 @@ void main() {
     expect((courses['A'] as Map)['[-1][0][0]'][0], 'AH203');
 
     // A moved chapter in the current course must not affect the frozen map.
-    final currentE = jsonDecode(
-      await rootBundle.loadString('assets/questions3/E.json'),
-    );
+    final currentE = await edition3Catalog.loadCourse('E');
     expect(_questionIds(currentE), contains('EA111'));
     expect((courses['E'] as Map)['[-1][0][0]'][0], 'EA111');
   });
@@ -358,16 +433,16 @@ void main() {
     );
 
     final nIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions3/N.json')),
+      await edition3Catalog.loadCourse('N'),
     );
     final eIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions3/E.json')),
+      await edition3Catalog.loadCourse('E'),
     );
     final neIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions3/NE.json')),
+      await edition3Catalog.loadCourse('NE'),
     );
     final neaIds = _questionIds(
-      jsonDecode(await rootBundle.loadString('assets/questions3/NEA.json')),
+      await edition3Catalog.loadCourse('NEA'),
     );
     final catalogIds = _questionIds(
       jsonDecode(

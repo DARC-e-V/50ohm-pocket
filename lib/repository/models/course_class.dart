@@ -20,20 +20,20 @@ class CourseClass {
   static const COURSE_CLASS_NE = {CLASS_N, CLASS_E};
   static const COURSE_CLASS_NEA = {CLASS_N, CLASS_E, CLASS_A};
 
-  // Helper to determine the right course material at given path
-  static String getCourseResourcePath(Set<int> course) {
+  // Stable course ID used by the bundled question index and TOCs.
+  static String getCourseId(Set<int> course) {
     if (setEquals(course, CourseClass.COURSE_CLASS_N)) {
-      return 'assets/questions3/N.json';
+      return 'N';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_NE)) {
-      return 'assets/questions3/NE.json';
+      return 'NE';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_NEA)) {
-      return 'assets/questions3/NEA.json';
+      return 'NEA';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_E)) {
-      return 'assets/questions3/E.json';
+      return 'E';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_A)) {
-      return 'assets/questions3/A.json';
+      return 'A';
     } else if (setEquals(course, CourseClass.COURSE_CLASS_EA)) {
-      return 'assets/questions3/EA.json';
+      return 'EA';
     }
     throw Exception('Invalid course provided');
   }

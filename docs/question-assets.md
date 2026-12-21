@@ -1,6 +1,7 @@
 # Fragen- und Kursdaten aktualisieren
 
-Die geführten Kurse werden ab sofort aus drei Quellen erzeugt:
+Die geführten Kurse der dritten Auflage werden beim Laden aus drei gebündelten
+Quellen zusammengesetzt:
 
 - `https://50ohm.de/past/assets/question_index.json` liefert Editions- und
   Section-Zuordnung sowie vorhandene Lösungswege.
@@ -8,6 +9,12 @@ Die geführten Kurse werden ab sofort aus drei Quellen erzeugt:
   fest und liefert die Links zu den Lernvideos von DL2YMR.
 - Die mit der App ausgelieferte `assets/questions3/Questions.json` liefert
   Fragetexte, Antworten und Bilder.
+
+Die Original-Metadaten liegen unter `assets/questions3/question_index.json`
+und `assets/questions3/toc/{N,E,NE,A,EA,NEA}.json`. Jede Frage steht genau einmal
+in `Questions.json`. Die sechs vollständigen Kursdateien sowie `solutions.json`
+und `videos.json` entfallen. Lösungshinweise werden aus dem Index und
+Videozuordnungen aus den TOCs abgeleitet.
 
 ## Bedeutung der Editionen
 
@@ -31,8 +38,14 @@ wird der Index nach Frage-ID sortiert und enthält daher keine Kapitel- oder
 Section-Reihenfolge.  Dafür werden die veröffentlichten TOCs verwendet. Der
 Index bleibt die maßgebliche Quelle für die Zuordnung einer Frage. Die
 Video-URL einer Section verweist bereits auf den passenden Zeitstempel im
-zugehörigen Lernvideo. Fehlt sie, verwendet der Generator ersatzweise die
+zugehörigen Lernvideo. Fehlt sie, verwendet der Loader ersatzweise die
 Video-URL des übergeordneten Kapitels.
+
+`QuestionCatalog` prüft alle sechs Kurse auf vollständige und eindeutige
+Fragenzuordnung. `CatalogRepository` lädt und validiert die Quellen einmal.
+Jede Kursansicht erhält eigene Navigationslisten und teilt ausschließlich
+unveränderliche Fragenobjekte mit anderen Ansichten. Filtern oder ein
+Kurswechsel verändert dadurch keine anderen Kurse.
 
 Vom Repository-Wurzelverzeichnis aus aktualisieren:
 
@@ -42,14 +55,27 @@ Vom Repository-Wurzelverzeichnis aus aktualisieren:
 
 Das Skript benötigt keine lokalen Nachbar-Repositories und zieht sich den
 Index der dritten Auflage von 50ohm.de/past. Es schreibt erst dann Dateien,
-wenn Index, sämtliche TOCs und alle sechs Lernwege vollständig geprüft wurden. Fehlende,
-unbekannte oder doppelte Frage-IDs sowie ungültige oder widersprüchliche
-Video-Zuordnungen führen zum Abbruch. Es aktualisiert die sechs Kursdateien,
-`assets/questions3/solutions.json` und `assets/questions3/videos.json`.
+wenn Index, sämtliche TOCs und alle sechs Lernwege vollständig geprüft wurden.
+Fehlende, unbekannte oder doppelte Frage-IDs sowie ungültige oder widersprüchliche
+Video-Zuordnungen führen zum Abbruch. Es aktualisiert ausschließlich
+`question_index.json` und die sechs TOCs; `Questions.json` und der
+Migrationsschnappschuss bleiben unverändert. Derselbe Validator wird in App
+und Werkzeug verwendet. Für lokale Quellen und ein anderes Zielverzeichnis
+stehen `--question-index`, `--toc-base-url` und `--assets-dir` zur Verfügung.
 
 Die App lädt diese Daten nicht selbstständig. Aktualisierungen werden geprüft,
 gemeinsam mit einem App-Release ausgeliefert und funktionieren anschließend
 vollständig offline.
+
+## Äquivalenz zum bisherigen Datenbestand
+
+`test/fixtures/catalog3_courses.json` ist aus den sechs Kursdateien vor dem
+Umbau eingefroren; nur die Fragenobjekte sind durch ihre IDs ersetzt. Die
+Tests vergleichen sämtliche Kapitel, Überschriften, Section-IDs, Fragen und
+deren Reihenfolge sowie die daraus entstehenden Navigationspositionen mit
+dieser unabhängigen Referenz. Die bisherigen Lösungs- und Videozuordnungen
+liegen ebenfalls als Testreferenzen vor. Diese Fixtures werden ausschließlich
+von Tests gelesen und nicht mit der App ausgeliefert.
 
 ## Alte Lernstände
 

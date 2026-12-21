@@ -87,6 +87,7 @@ flutter:
   assets:
     - assets/
     - assets/questions3/
+    - assets/questions3/toc/
     - assets/svgs3/
     - assets/migrations/
     - assets/welcome/

@@ -125,6 +125,8 @@ class LegacyProgressMigrator {
   }
 
   String _courseAssetFor(Set<int> classes) {
+    // Historical identifier retained in migration diagnostics. Course data is
+    // never loaded from this path; the migration uses only legacy_v1.json.
     return 'assets/questions3/${_courseIdFor(classes)}.json';
   }
 

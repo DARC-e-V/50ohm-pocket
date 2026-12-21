@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -59,6 +60,11 @@ class Json {
 
   Future<Map<String, dynamic>> load(
       final String questionpath, int mainchapter, BuildContext context) async {
+    if (mainchapter == -1) {
+      // Here questionpath is a course ID, not a duplicated JSON asset.
+      data = await edition3Catalog.loadCourse(questionpath);
+      return data!;
+    }
     var rawdata = await rootBundle.loadString(questionpath);
     Map<String, dynamic> importedData = jsonDecode(rawdata);
     final storedClasses =
@@ -67,15 +73,8 @@ class Json {
         ? storedClasses.whereType<num>().map((value) => value.toInt()).toSet()
         : <int>{};
 
-    if (mainchapter == -1) {
-      // Guided course assets already contain the exact questions assigned to
-      // that course. A catalog class can legitimately occur in a later course.
-      this.data = importedData;
-    } else {
-      this.data =
-          importedData["sections"][mainchapter] as Map<String, dynamic>;
-      filterQuestionSections(this.data!, classes);
-    }
+    this.data = importedData["sections"][mainchapter] as Map<String, dynamic>;
+    filterQuestionSections(this.data!, classes);
     return this.data!;
   }
 
