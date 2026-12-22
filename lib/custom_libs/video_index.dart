@@ -1,24 +1,16 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-
-typedef VideoIndexAssetLoader = Future<String> Function(String path);
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
 
 class VideoIndex {
-  static const assetPath = 'assets/questions/videos.json';
   static Map<String, String> _questionUrls = const {};
 
-  static Future<void> load({VideoIndexAssetLoader? loadAsset}) async {
-    final loader = loadAsset ?? rootBundle.loadString;
-    final data = jsonDecode(await loader(assetPath)) as Map;
-    final urls = data['question_urls'] as Map? ?? const {};
-    _questionUrls = urls.map(
-      (questionId, url) => MapEntry(questionId.toString(), url.toString()),
-    );
+  static Future<void> load({QuestionCatalog? catalog}) async {
+    _questionUrls = (catalog ?? await edition3Catalog.load()).videoUrls;
   }
 
-  static bool hasVideo(String questionId) =>
-      _questionUrls.containsKey(questionId);
+  static bool hasVideo(String questionId, {QuestionCatalog? catalog}) =>
+      (catalog?.videoUrls ?? _questionUrls).containsKey(questionId);
 
-  static String? urlFor(String questionId) => _questionUrls[questionId];
+  static String? urlFor(String questionId, {QuestionCatalog? catalog}) =>
+      (catalog?.videoUrls ?? _questionUrls)[questionId];
 }

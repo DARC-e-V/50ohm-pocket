@@ -1,9 +1,13 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/repository/service/setting_service.dart';
+import 'package:fuenfzigohm/repository/setting_repository.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -82,26 +86,27 @@ void main() {
     expect(settings.get('courseOrdering'), false);
   });
 
-  for (final course in ['N', 'E', 'A', 'NE', 'EA', 'NEA']) {
-    test('$course traverses exactly the selected course in lesson order',
-        () async {
-      final data = jsonDecode(
-              await rootBundle.loadString('assets/questions/$course.json'))
-          as Map<String, dynamic>;
-      final lessons = continuousCourseLessons(data, course);
-      final json = Json(data);
-      final ids = [
-        for (final lesson in lessons)
-          ...json.getQuestionIds(lesson.chapter, lesson.subchapter),
-      ];
-      expect(ids, json.getAllQuestionIds(-1));
-      expect(lessons, isNotEmpty);
-      expect(lessons.every((lesson) => lesson.questionCount > 0), isTrue);
-      expect(
-          lessons.every((lesson) =>
-              lesson.materialUrl.startsWith('https://50ohm.de/${course}_')),
-          isTrue);
-    });
+  for (final edition in CatalogEdition.values) {
+    for (final course in ['N', 'E', 'A', 'NE', 'EA', 'NEA']) {
+      test(
+          '${edition.number}: $course traverses exactly the selected course in lesson order',
+          () async {
+        final data = await repositoryFor(edition).loadCourse(course);
+        final lessons = continuousCourseLessons(data, course, edition: edition);
+        final json = Json(data);
+        final ids = [
+          for (final lesson in lessons)
+            ...json.getQuestionIds(lesson.chapter, lesson.subchapter),
+        ];
+        expect(ids, json.getAllQuestionIds(-1));
+        expect(lessons, isNotEmpty);
+        expect(lessons.every((lesson) => lesson.questionCount > 0), isTrue);
+        expect(
+            lessons.every((lesson) => lesson.materialUrl
+                .startsWith(edition.websiteUrl('${course}_'))),
+            isTrue);
+      });
+    }
   }
 
   test('empty lessons are skipped and direct questions retain their location',
@@ -333,7 +338,7 @@ void main() {
       child: MaterialApp(home: Learningmodule()),
     ));
     await tester.runAsync(() async {
-      await rootBundle.loadString('assets/questions/N.json');
+      await edition3Catalog.loadCourse('N');
     });
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Der erste Schritt'));
@@ -344,21 +349,22 @@ void main() {
     expect(find.text('Inhalte auf 50ohm.de lesen'), findsOneWidget);
   });
 
-  Future<void> openOverview(WidgetTester tester, LearningMode mode,
-      {bool firstLessonAnswered = false}) async {
+  Future<LearningStateRepository> openOverview(
+      WidgetTester tester, LearningMode mode,
+      {bool firstLessonAnswered = false,
+      CatalogEdition edition = CatalogEdition.third}) async {
     await tester.binding.setSurfaceSize(const Size(800, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final settings = memoryBox({
       'Klasse': [1],
-      'learningMode': mode.name
+      'learningMode': mode.name,
+      'catalogEdition': edition.number
     });
     final repository =
         LearningStateRepository(eventsBox: memoryBox(), settingsBox: settings);
     await tester.runAsync(() async {
-      final data =
-          jsonDecode(await rootBundle.loadString('assets/questions/N.json'))
-              as Map<String, dynamic>;
-      await rootBundle.loadString('assets/questions/Questions.json');
+      final data = await repositoryFor(edition).loadCourse('N');
+      await repositoryFor(edition).load();
       if (firstLessonAnswered) {
         for (final id in Json(data).getQuestionIds(0, 0)) {
           await repository.recordAnswer(
@@ -371,13 +377,47 @@ void main() {
       prog_database: memoryBox(),
       bookmarks_database: memoryBox(),
       learningStateRepository: repository,
-      child: MaterialApp(home: Learningmodule()),
+      child: CatalogScope(
+        edition: edition,
+        catalog: repositoryFor(edition).loadedCatalog,
+        child: MaterialApp(home: Learningmodule()),
+      ),
     ));
     await tester.runAsync(() async {
-      await rootBundle.loadString('assets/questions/N.json');
-      await rootBundle.loadString('assets/questions/Questions.json');
+      await repositoryFor(edition).loadCourse('N');
+      await repositoryFor(edition).load();
     });
     await tester.pumpAndSettle();
+    return repository;
+  }
+
+  for (final edition in CatalogEdition.values) {
+    testWidgets(
+        '${edition.number}: continuous training retains its source edition and records it',
+        (tester) async {
+      final repository =
+          await openOverview(tester, LearningMode.continuous, edition: edition);
+      await tester.tap(find.text('Lernen starten'));
+      await tester.pumpAndSettle();
+      final page = tester
+          .widget<ContinuousLearningPage>(find.byType(ContinuousLearningPage));
+      expect(page.catalogEdition, edition);
+      expect(page.lessons.first.materialUrl,
+          edition.websiteUrl('N_erste_schritte.html'));
+      await tester.tap(find.text('Fragen starten'));
+      await tester.pumpAndSettle();
+      final question = tester.widget<Question>(find.byType(Question));
+      expect(question.catalogEdition, edition);
+      await tester.tap(
+          find.byWidgetPredicate((widget) => widget is RadioListTile).first);
+      await tester.pump();
+      await tester.tap(find.text('Überprüfen'));
+      await tester.pumpAndSettle();
+      final event = repository.eventsBox.values.single as Map;
+      expect(event['catalogVersion'], edition.eventVersion);
+      expect(event['questionId'], question.practiceQuestions.first.questionId);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   for (final mode in LearningMode.values) {
@@ -430,7 +470,11 @@ void main() {
         themeModeNotifier: themeMode,
         onFontScaleChanged: (_) {},
         onThemeModeChanged: (_) {},
-        child: MaterialApp(home: Settingspage()),
+        child: RepositoryProvider.value(
+          value: SettingRepository(
+              service: SettingService(settings_database: settings)),
+          child: MaterialApp(home: Settingspage()),
+        ),
       ),
     ));
     for (final mode in [

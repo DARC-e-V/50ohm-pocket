@@ -1,5 +1,6 @@
 import 'package:hive_ce/hive.dart';
 import 'package:uuid/uuid.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 
 import 'answer_event.dart';
 
@@ -45,7 +46,8 @@ class LearningStateRepository {
         if (rawEvent is! Map) continue;
         final event = AnswerEvent.fromMap(rawEvent);
         if (event.correct) {
-          scores.update(event.questionId, (score) => score + 1,
+          scores.update(
+              learningQuestionId(event.questionId), (score) => score + 1,
               ifAbsent: () => 1);
         }
       } catch (_) {
@@ -55,7 +57,8 @@ class LearningStateRepository {
     return _scoreByQuestionId = scores;
   }
 
-  int scoreForQuestion(String questionId) => _scores[questionId] ?? 0;
+  int scoreForQuestion(String questionId) =>
+      _scores[learningQuestionId(questionId)] ?? 0;
 
   Set<String> get answeredQuestionIds {
     final cached = _answeredQuestionIds;
@@ -65,7 +68,8 @@ class LearningStateRepository {
     for (final rawEvent in eventsBox.values) {
       try {
         if (rawEvent is! Map) continue;
-        ids.add(AnswerEvent.fromMap(rawEvent).questionId);
+        ids.addAll(
+            equivalentQuestionIds(AnswerEvent.fromMap(rawEvent).questionId));
       } catch (_) {
         // Ignore malformed events while retaining the rest of the log.
       }
@@ -101,6 +105,7 @@ class LearningStateRepository {
     required String? selectedAnswerKey,
     DateTime? answeredAtUtc,
     String source = 'answer',
+    CatalogEdition edition = CatalogEdition.third,
   }) async {
     final now = DateTime.now().toUtc();
     final deviceId = await _getOrCreateDeviceId();
@@ -111,7 +116,7 @@ class LearningStateRepository {
       recordedAtUtc: now,
       correct: correct,
       selectedAnswerKey: selectedAnswerKey,
-      catalogVersion: catalogVersion,
+      catalogVersion: edition.eventVersion,
       deviceId: deviceId,
       source: source,
     );
@@ -147,9 +152,10 @@ class LearningStateRepository {
     final cachedScores = _scoreByQuestionId;
     final cachedAnsweredIds = _answeredQuestionIds;
     await eventsBox.put(event.id, event.toMap());
-    cachedAnsweredIds?.add(event.questionId);
+    cachedAnsweredIds?.addAll(equivalentQuestionIds(event.questionId));
     if (event.correct && cachedScores != null) {
-      cachedScores.update(event.questionId, (score) => score + 1,
+      cachedScores.update(
+          learningQuestionId(event.questionId), (score) => score + 1,
           ifAbsent: () => 1);
     }
   }

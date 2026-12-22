@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 
 import 'package:fuenfzigohm/learning_state/learning_state_repository.dart';
 import 'package:fuenfzigohm/learning_state/legacy_progress_migrator.dart';
@@ -12,12 +14,15 @@ class Database {
   var bookmarks;
 
   load() async {
-    await Future.wait([
-      SolutionIndex.load(),
-      VideoIndex.load(),
-    ]);
     await Hive.initFlutter();
     settings = await Hive.openBox('settings');
+    final edition =
+        CatalogEdition.fromStored(settings.get(CatalogEdition.settingsKey));
+    final catalog = await repositoryFor(edition).load();
+    await Future.wait([
+      SolutionIndex.load(catalog: catalog),
+      VideoIndex.load(catalog: catalog),
+    ]);
     progress = await Hive.openBox('progress');
     bookmarks = await Hive.openBox('bookmarks');
     final learningEvents = await Hive.openBox('learning_events_v1');

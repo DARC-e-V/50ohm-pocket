@@ -1,5 +1,6 @@
 import 'package:fuenfzigohm/custom_libs/section_urls.dart';
 import 'package:fuenfzigohm/custom_libs/json.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 
 class CourseLesson {
   const CourseLesson({
@@ -39,8 +40,9 @@ int continuousCourseEntryLesson(
 /// The same lesson order as the course overview, excluding empty lessons.
 List<CourseLesson> continuousCourseLessons(
   Map<String, dynamic> data,
-  String course,
-) {
+  String course, {
+  CatalogEdition edition = CatalogEdition.third,
+}) {
   final lessons = <CourseLesson>[];
   final chapters = data['sections'] as List;
   for (var chapter = 0; chapter < chapters.length; chapter++) {
@@ -61,8 +63,9 @@ List<CourseLesson> continuousCourseLessons(
         title: title,
         questionCount: questions.length,
         materialUrl: slug != null && slug.isNotEmpty
-            ? 'https://50ohm.de/${course}_$slug.html'
-            : subsectionUrl(course, title) ?? 'https://50ohm.de',
+            ? edition.websiteUrl('${course}_$slug.html')
+            : subsectionUrl(course, title, edition: edition) ??
+                edition.websiteUrl(''),
       ));
     }
   }

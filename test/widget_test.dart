@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
 import 'package:fuenfzigohm/constants.dart';
 import 'package:fuenfzigohm/custom_libs/json.dart';
 import 'package:fuenfzigohm/custom_libs/solution_index.dart';
@@ -315,40 +318,54 @@ void main() {
   });
 
   testWidgets('question actions use a compact overflow menu', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(375, 812));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.binding.setSurfaceSize(const Size(375, 812));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: AppBar(
-            title: const Text('BA101'),
-            actions: [
-              QuestionActionsMenu(
-                hasVideo: true,
-                showLearningMaterial: true,
-                onSelected: (_) {},
-              ),
-            ],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              title: const Text('BA101'),
+              actions: [
+                QuestionActionsMenu(
+                  hasVideo: true,
+                  showLearningMaterial: true,
+                  onSelected: (_) {},
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.byTooltip('Weitere Funktionen'), findsOneWidget);
-    expect(find.text('Lernvideo von DL2YMR'), findsNothing);
+      expect(find.byTooltip('Weitere Funktionen'), findsOneWidget);
+      expect(find.text('Lernvideo von DL2YMR'), findsNothing);
 
-    await tester.tap(find.byTooltip('Weitere Funktionen'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Weitere Funktionen'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Lernvideo von DL2YMR'), findsOneWidget);
-    expect(find.text('50Ω-Lernmaterial'), findsOneWidget);
-    expect(find.text('Taschenrechner'), findsOneWidget);
-    expect(find.text('Hilfsmittel'), findsOneWidget);
+      expect(find.text('Lernvideo von DL2YMR'), findsOneWidget);
+      expect(find.text('50Ω-Lernmaterial'), findsOneWidget);
+      final learningMaterial = find.bySemanticsLabel('50 Ohm Lernmaterial');
+      expect(learningMaterial, findsOneWidget);
+      final label = tester
+          .getSemantics(learningMaterial)
+          .getSemanticsData()
+          .attributedLabel;
+      expect(
+          label.attributes.whereType<ui.LocaleStringAttribute>().single.locale,
+          const Locale('de', 'DE'));
+      expect(find.text('Taschenrechner'), findsOneWidget);
+      expect(find.text('Hilfsmittel'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   test('question search finds questions by number only', () async {
-    final raw = await rootBundle.loadString('assets/questions/Questions.json');
+    final raw = await rootBundle.loadString('assets/questions3/Questions.json');
     final catalog = jsonDecode(raw) as Map<String, dynamic>;
     final questions = buildQuestionSearchIndex(catalog);
 
@@ -386,13 +403,9 @@ void main() {
 
   testWidgets('exam review uses training feedback and shows solution hint',
       (tester) async {
-    await SolutionIndex.load(
-      loadAsset: (_) async => '{"question_ids":["AB101"]}',
-    );
-    await VideoIndex.load(
-      loadAsset: (_) async =>
-          '{"question_urls":{"AB101":"https://www.youtube.com/watch?v=test&t=12s"}}',
-    );
+    final catalog = _reviewCatalog();
+    await SolutionIndex.load(catalog: catalog);
+    await VideoIndex.load(catalog: catalog);
     final result = ExamQuestionResult(
       question: const ExamCatalogQuestion(
         id: 'AB101',
@@ -551,7 +564,7 @@ void main() {
   test('free learning overview merges all catalog parts of the course',
       () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final expectedQuestionIds = <String>{};
 
     for (final mainChapter in freeLearningMainChaptersForClasses({1})) {
@@ -653,7 +666,7 @@ void main() {
 
   test('real catalog loads all free learning pages', () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final catalog = jsonDecode(rawCatalog) as Map<String, dynamic>;
 
     for (final mainChapter in fullCatalogMainChapters) {
@@ -670,7 +683,7 @@ void main() {
   test('real catalog is non-empty on every page exposed for a course',
       () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final selectableCourses = <Set<int>>[
       {1},
       {2},
@@ -700,7 +713,7 @@ void main() {
   test('upgrade catalog contains exactly the selected additional classes',
       () async {
     final rawCatalog =
-        await rootBundle.loadString('assets/questions/Questions.json');
+        await rootBundle.loadString('assets/questions3/Questions.json');
     final cases = [
       (classes: <int>{2}, expectedQuestions: 463),
       (classes: <int>{3}, expectedQuestions: 716),
@@ -732,17 +745,13 @@ void main() {
     };
 
     for (final entry in expectedCounts.entries) {
-      final course = jsonDecode(
-        await rootBundle.loadString('assets/questions/${entry.key}.json'),
-      );
+      final course = await edition3Catalog.loadCourse(entry.key);
       final ids = _allQuestionIds(course);
       expect(ids, hasLength(entry.value), reason: entry.key);
       expect(ids.toSet(), hasLength(entry.value), reason: entry.key);
     }
 
-    final aCourse = jsonDecode(
-      await rootBundle.loadString('assets/questions/A.json'),
-    );
+    final aCourse = await edition3Catalog.loadCourse('A');
     final aQuestions = _questionsById(aCourse);
     expect(aQuestions['EI303']?['class'], '2');
   });
@@ -751,7 +760,7 @@ void main() {
     await SolutionIndex.load();
     expect(SolutionIndex.hasSolution('AB101'), isTrue);
     expect(SolutionIndex.hasSolution('AB103'), isFalse);
-    expect(SolutionIndex.urlFor('AB101'), 'https://50ohm.de/AB101.html');
+    expect(SolutionIndex.urlFor('AB101'), 'https://50ohm.de/past/AB101.html');
   });
 
   test('video availability is bundled for every question view', () async {
@@ -806,3 +815,37 @@ Map<String, Map> _questionsById(dynamic node) {
   visit(node);
   return questions;
 }
+
+QuestionCatalog _reviewCatalog() => QuestionCatalog.fromSources(
+      catalog: {
+        'questions': [
+          {'number': 'AB101'},
+        ],
+      },
+      questionIndex: {
+        'AB101': {
+          'editions': ['NEA'],
+          'section': 'test',
+          'has_solution': true,
+        },
+      },
+      tocs: {
+        for (final id in catalogCourseIds)
+          id: {
+            'edition': id,
+            'chapters': [
+              if (id == 'NEA')
+                {
+                  'title': 'Test',
+                  'sections': [
+                    {
+                      'ident': 'test',
+                      'title': 'Test',
+                      'video_url': 'https://www.youtube.com/watch?v=test&t=12s',
+                    },
+                  ],
+                },
+            ],
+          },
+      },
+    );

@@ -1,9 +1,10 @@
 # Lernstand: Ereignisprotokoll und Migration
 
 Die einmalige Migration des alten positionsbasierten Lernstands verwendet
-`assets/questions/legacy_v1.json`. Dieser eingefrorene Schnappschuss entkoppelt
+`assets/migrations/legacy_v1.json`. Dieser eingefrorene Schnappschuss entkoppelt
 die Migration von späteren Änderungen an Kapiteln und Abschnitten. Erst nach
-dem Start und der Migration lädt die Oberfläche die aktuellen Kursdateien.
+dem Start und der Migration lädt die Oberfläche die aus Fragenindex und TOCs
+zusammengesetzten Kursansichten.
 
 ## Ziel
 
@@ -36,6 +37,28 @@ Punktzahl aber nicht.
 
 Dieses Modell erlaubt später andere Lernalgorithmen, Statistiken und das
 Zusammenführen mehrerer Geräte, ohne die Rohhistorie zu verlieren.
+
+Die Lernübersicht fasst Prozentwert und die drei Fragenzahlen in einer
+Screenreader-Ansage zusammen; der Info-Button bleibt getrennt erreichbar.
+Kapitelköpfe sind Überschriften der Ebene 2 unter der Kursüberschrift
+(Ebene 1). Bei aktiver barrierefreier Navigation werden auch weiter unten
+liegende Kapitel vorgehalten und bei Fokus sichtbar gescrollt.
+Abschnittszeilen sagen Name, Fragenzahl und den gewichteten Fortschritt
+als Prozentwert an. Sie bilden jeweils eine einzige zugängliche Schaltfläche
+zum Öffnen des Abschnitts.
+
+## Wechsel zwischen Fragenkatalogen
+
+Auflage 3 und 4 teilen den Lernstand anhand der Fragenummer. Ein Wechsel
+kopiert oder löscht keine Antwortereignisse. Auch in der anderen Auflage
+fehlende Fragen behalten ihren Stand und ihre Lesezeichen und erscheinen
+beim Zurückwechseln wieder. Neue Fragen beginnen ohne Punkte.
+
+Die umnummerierte Frage `EI303` (Auflage 3) beziehungsweise `AI307` (Auflage 4)
+verwendet dieselbe Lernidentität und dasselbe Lesezeichen. `AD325` behält trotz
+inhaltlicher Anpassung ebenfalls ihren bisherigen Stand. Neue Antwortereignisse
+tragen die tatsächliche Fragenummer und die Quellauflage (`afu-2024-03` oder
+`afu-2026-12`); ältere Ereignisse werden nicht umgeschrieben.
 
 ## Üben
 

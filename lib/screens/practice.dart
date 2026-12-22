@@ -1,7 +1,6 @@
-import 'dart:convert';
-
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:fuenfzigohm/custom_libs/json.dart';
@@ -118,11 +117,11 @@ class _PracticePageState extends State<PracticePage> {
       final selectedClasses = storedClasses is Iterable
           ? storedClasses.whereType<num>().map((value) => value.toInt()).toSet()
           : <int>{1};
-      final assetPath = CourseClass.getCourseResourcePath(
+      final courseId = CourseClass.getCourseId(
         selectedClasses.isEmpty ? <int>{1} : selectedClasses,
       );
-      final data = jsonDecode(await rootBundle.loadString(assetPath))
-          as Map<String, dynamic>;
+      final edition = CatalogScope.editionOf(context);
+      final data = await repositoryFor(edition).loadCourse(courseId);
       final references = Json(data).getQuestionReferences(-1);
       final answeredIds = DatabaseWidget.of(context)
           .learningStateRepository
@@ -142,7 +141,8 @@ class _PracticePageState extends State<PracticePage> {
 
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => Question.practice(context, data, available),
+          builder: (_) => Question.practice(context, data, available,
+              catalogEdition: edition),
         ),
       );
     } catch (error) {

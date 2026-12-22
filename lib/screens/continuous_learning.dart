@@ -5,6 +5,8 @@ import 'package:fuenfzigohm/custom_libs/url_launcher.dart';
 import 'package:fuenfzigohm/learning/continuous_course.dart';
 import 'package:fuenfzigohm/learning/continuous_learning_session.dart';
 import 'package:fuenfzigohm/screens/question.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 
 class ContinuousLearningPage extends StatefulWidget {
   const ContinuousLearningPage({
@@ -12,11 +14,13 @@ class ContinuousLearningPage extends StatefulWidget {
     required this.data,
     required this.lessons,
     required this.initialLesson,
+    this.catalogEdition,
   });
 
   final Map<String, dynamic> data;
   final List<CourseLesson> lessons;
   final int initialLesson;
+  final CatalogEdition? catalogEdition;
 
   @override
   State<ContinuousLearningPage> createState() => _ContinuousLearningPageState();
@@ -25,10 +29,13 @@ class ContinuousLearningPage extends StatefulWidget {
 class _ContinuousLearningPageState extends State<ContinuousLearningPage> {
   ContinuousLearningSession? _session;
   bool _openingLesson = false;
+  late CatalogEdition _edition;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_session != null) return;
+    _edition = widget.catalogEdition ?? CatalogScope.editionOf(context);
     _session ??= ContinuousLearningSession(
       data: widget.data,
       lessons: widget.lessons,
@@ -52,6 +59,7 @@ class _ContinuousLearningPageState extends State<ContinuousLearningPage> {
         widget.data,
         [first],
         continuousSession: session,
+        catalogEdition: _edition,
       ),
     ));
     if (!mounted) return;
@@ -134,6 +142,7 @@ class _ContinuousLearningPageState extends State<ContinuousLearningPage> {
       }),
       widget.data,
       -1,
+      edition: _edition,
     );
   }
 }

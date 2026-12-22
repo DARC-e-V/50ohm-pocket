@@ -1,6 +1,13 @@
-import "package:html/parser.dart";
-import "package:html/dom.dart" as dom;
+import 'package:fuenfzigohm/rendering/catalog_markup.dart';
+import 'package:fuenfzigohm/widgets/catalog_text.dart';
+import 'package:fuenfzigohm/widgets/question_image_semantics.dart';
+export 'package:fuenfzigohm/widgets/catalog_text.dart' show parseTextWithMath;
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:fuenfzigohm/constants.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
@@ -17,7 +24,6 @@ import 'package:fuenfzigohm/screens/calculator_page.dart';
 import 'package:fuenfzigohm/screens/chapterSelection.dart';
 import 'package:fuenfzigohm/style/style.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/semantics.dart';
 
@@ -44,6 +50,7 @@ class QuestionActionsMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const learningMaterialSpeech = '50 Ohm Lernmaterial';
     return PopupMenuButton<QuestionMenuAction>(
       tooltip: "Weitere Funktionen",
       onSelected: onSelected,
@@ -57,11 +64,22 @@ class QuestionActionsMenu extends StatelessWidget {
             ),
           ),
         if (showLearningMaterial)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: QuestionMenuAction.learningMaterial,
-            child: ListTile(
-              leading: Icon(Icons.menu_book),
-              title: Text("50Ω-Lernmaterial"),
+            child: Semantics(
+              attributedLabel:
+                  AttributedString(learningMaterialSpeech, attributes: [
+                ui.LocaleStringAttribute(
+                  range: ui.TextRange(
+                      start: 0, end: learningMaterialSpeech.length),
+                  locale: const Locale('de', 'DE'),
+                ),
+              ]),
+              excludeSemantics: true,
+              child: const ListTile(
+                leading: Icon(Icons.menu_book),
+                title: Text("50Ω-Lernmaterial"),
+              ),
             ),
           ),
         const PopupMenuItem(
@@ -90,9 +108,12 @@ class Question extends StatefulWidget {
   final Map<String, dynamic>? practiceData;
   final List<QuestionReference> practiceQuestions;
   final QuestionReference? singleQuestion;
+  final CatalogEdition? catalogEdition;
   final ContinuousLearningSession? continuousSession;
+  final String? learningMaterialUrl;
 
-  Question(this.context, this.subchapter, this.chapter)
+  Question(this.context, this.subchapter, this.chapter,
+      {this.catalogEdition, this.learningMaterialUrl})
       : practiceData = null,
         practiceQuestions = const [],
         continuousSession = null,
@@ -102,18 +123,22 @@ class Question extends StatefulWidget {
     this.context,
     Map<String, dynamic> data,
     List<QuestionReference> questions, {
+    this.catalogEdition,
     this.continuousSession,
   })  : subchapter = const [],
         chapter = 0,
         practiceData = data,
+        learningMaterialUrl = null,
         practiceQuestions = questions,
         singleQuestion = null;
 
   Question.single(
     this.context,
-    Map<String, dynamic> question,
-  )   : subchapter = const [],
+    Map<String, dynamic> question, {
+    this.catalogEdition,
+  })  : subchapter = const [],
         chapter = 0,
+        learningMaterialUrl = null,
         practiceData = {
           "title": "Suchergebnis",
           "sections": [
@@ -154,6 +179,8 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
   final context, chapter;
 
   late Json json;
+  late final CatalogEdition _edition;
+  QuestionCatalog? _catalog;
   late final PracticeQuestionSelector _practiceSelector;
   QuestionReference? _practiceReference;
   int _practiceAnswered = 0;
@@ -195,6 +222,10 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
 
   @override
   initState() {
+    _edition = widget.catalogEdition ??
+        JsonWidget.maybeOf(context)?.edition ??
+        CatalogScope.editionOf(context);
+    _catalog = repositoryFor(_edition).loadedCatalog;
     questreslist = List.generate(subchapter.length == 0 ? 1 : subchapter.length,
         (index) => List.empty(growable: true));
     questionkey = 0;
@@ -249,7 +280,8 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
     if (db == null) return false;
     final bookmarks =
         db.bookmarks_database.get('bookmarks') as List<dynamic>? ?? [];
-    return bookmarks.contains(_questionId);
+    return bookmarks.any((id) =>
+        learningQuestionId(id.toString()) == learningQuestionId(_questionId));
   }
 
   void _toggleBookmark() {
@@ -261,21 +293,24 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
           db.bookmarks_database.get('bookmarks') as List<dynamic>? ?? [];
       final bookmarksList = List<String>.from(bookmarks);
 
-      if (bookmarksList.contains(_questionId)) {
-        bookmarksList.remove(_questionId);
+      if (bookmarksList.any(
+          (id) => learningQuestionId(id) == learningQuestionId(_questionId))) {
+        bookmarksList.removeWhere(
+            (id) => learningQuestionId(id) == learningQuestionId(_questionId));
       } else {
         bookmarksList.add(_questionId);
       }
 
       db.bookmarks_database.put('bookmarks', bookmarksList);
-      _isBookmarked = bookmarksList.contains(_questionId);
+      _isBookmarked = bookmarksList.any(
+          (id) => learningQuestionId(id) == learningQuestionId(_questionId));
     });
   }
 
   void _selectMenuAction(QuestionMenuAction action) {
     switch (action) {
       case QuestionMenuAction.video:
-        launchExternalURL(VideoIndex.urlFor(_questionId)!);
+        launchExternalURL(VideoIndex.urlFor(_questionId, catalog: _catalog)!);
         break;
       case QuestionMenuAction.learningMaterial:
         launchURL(_getSectionUrl());
@@ -384,14 +419,14 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
             ],
           ),
           actions: [
-            if (SolutionIndex.hasSolution(_questionId))
+            if (SolutionIndex.hasSolution(_questionId, catalog: _catalog))
               IconButton(
                 icon: Icon(Icons.lightbulb, color: Colors.amber),
                 tooltip: "Lösungshinweis auf 50ohm.de",
                 onPressed: () => launchURL(_getSolutionUrl()),
               ),
             QuestionActionsMenu(
-              hasVideo: VideoIndex.hasVideo(_questionId),
+              hasVideo: VideoIndex.hasVideo(_questionId, catalog: _catalog),
               showLearningMaterial: DatabaseWidget.of(context)
                       .settings_database
                       .get("courseOrdering") ??
@@ -413,25 +448,23 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                         left: std_padding,
                         right: std_padding),
                     child: Center(
-                      child: Text.rich(
-                        TextSpan(
-                            children: parseTextWithMath(
-                          "${json.questionname(_chapter, _subchapter, _questionIndex)}",
-                          TextStyle(
-                            fontWeight: FontWeight.w400,
-                            fontSize: 22,
-                          ),
-                        )),
-                        textAlign: TextAlign.left,
+                      child: CatalogText(
+                        "${json.questionname(_chapter, _subchapter, _questionIndex)}",
+                        edition: _edition,
                       ),
                     ),
                   ),
                   json.questionimage(_chapter, _subchapter, _questionIndex) !=
                           null
-                      ? questionImage(
-                          context,
-                          json.questionimage(
-                              _chapter, _subchapter, _questionIndex)!)
+                      ? QuestionImageSemantics(
+                          description: json.questionImageDescription(
+                              _chapter, _subchapter, _questionIndex),
+                          child: questionImage(
+                            context,
+                            json.questionimage(
+                                _chapter, _subchapter, _questionIndex)!,
+                          ),
+                        )
                       : SizedBox(),
                   Divider(
                     height: std_padding * 2,
@@ -471,6 +504,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
   }
 
   String _getSectionUrl() {
+    if (widget.learningMaterialUrl != null) return widget.learningMaterialUrl!;
     final selectedClasses = List<int>.from(
       DatabaseWidget.of(context).settings_database.get("Klasse") ?? [1, 2, 3],
     );
@@ -478,11 +512,12 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
     final subsectionTitle = _subchapter == null
         ? json.chapter_names(_chapter).toString()
         : json.subchapter_name(_chapter, _subchapter).toString();
-    return subsectionUrl(course, subsectionTitle) ?? 'https://50ohm.de';
+    return subsectionUrl(course, subsectionTitle, edition: _edition) ??
+        _edition.websiteUrl('');
   }
 
   String _getSolutionUrl() {
-    return SolutionIndex.urlFor(_questionId);
+    return SolutionIndex.urlFor(_questionId, edition: _edition);
   }
 
   Widget questionImage(BuildContext context, String url,
@@ -549,15 +584,16 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                 0.0,
               ]);
 
-    if (illegalImages.contains(url)) {
+    if (_edition == CatalogEdition.third && illegalImages.contains(url)) {
       image = Padding(
         padding: const EdgeInsets.all(8.0),
         child: ColorFiltered(
             colorFilter: colorFilter,
-            child: Image.asset("assets/svgs/$url.png", width: imageScaleWidth)),
+            child: Image.asset("${_edition.imagesDirectory}/$url.png",
+                width: imageScaleWidth)),
       );
     } else {
-      image = SvgPicture.asset("assets/svgs/$url.svg",
+      image = SvgPicture.asset("${_edition.imagesDirectory}/$url.svg",
           colorFilter: colorFilter, width: imageScaleWidth);
     }
     ;
@@ -624,29 +660,28 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
         itemBuilder: (context, i) {
           return Material(
             color: _answerBackgroundColor(i),
-            child: Semantics(
-              label: "Antwort ${i + 1} von 4",
-              selected: i == questionradio,
-              child: RadioListTile(
-                fillColor: MaterialStateColor.resolveWith((states) => main_col),
-                activeColor: main_col,
-                enableFeedback: true,
-                groupValue: questionradio,
-                value: i,
-                onChanged: (var value) {
-                  if (state == QuestionState.answering) {
-                    setState(() {
-                      questionradio = i;
-                    });
-                  }
-                },
-                secondary: _answerStatusIcon(i),
-                title: ExcludeSemantics(
-                  child: questionImage(
-                    context,
-                    ShuffledAnswers[i],
-                    useDarkForeground: _isFeedbackAnswer(i),
-                  ),
+            child: RadioListTile(
+              fillColor: MaterialStateColor.resolveWith((states) => main_col),
+              activeColor: main_col,
+              enableFeedback: true,
+              groupValue: questionradio,
+              value: i,
+              onChanged: (var value) {
+                if (state == QuestionState.answering) {
+                  setState(() {
+                    questionradio = i;
+                  });
+                }
+              },
+              secondary: _answerStatusIcon(i),
+              title: AnswerImageSemantics(
+                prefix: 'Antwort ${i + 1} von 4',
+                description: json.answerImageDescription(
+                    _chapter, _subchapter, _questionIndex, ShuffledAnswers[i]),
+                child: questionImage(
+                  context,
+                  ShuffledAnswers[i],
+                  useDarkForeground: _isFeedbackAnswer(i),
                 ),
               ),
             ),
@@ -682,17 +717,10 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                         }
                       },
                       secondary: _answerStatusIcon(i),
-                      title: Text.rich(
-                        TextSpan(
-                            children: parseTextWithMath(
-                          "${ShuffledAnswers[i]}",
-                          TextStyle(
-                            fontWeight: FontWeight.w400,
-                            fontSize: 22,
-                            color: _answerForegroundColor(i),
-                          ),
-                        )),
-                        textAlign: TextAlign.left,
+                      title: CatalogText(
+                        "${ShuffledAnswers[i]}",
+                        edition: _edition,
+                        color: _answerForegroundColor(i),
                       )),
                 ),
               ]);
@@ -715,6 +743,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
           questionId: _questionId,
           correct: correct,
           selectedAnswerKey: selectedAnswerKey,
+          edition: _edition,
         );
 
     for (int i = 0; i < ShuffledAnswers.length; i++) {
@@ -729,7 +758,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
     if (correct) {
       _overlay(false, "Richtig!");
     } else {
-      final hasMath = Answers[0].contains(RegExp(r'\$[^$]+\$'));
+      final hasMath = splitCatalogText(Answers[0]).any((part) => part.math);
       final announcement = (imageQuestion || hasMath)
           ? "Falsch."
           : "Falsch. Die richtige Antwort ist: ${_plainText(Answers[0])}";
@@ -738,7 +767,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
   }
 
   String _plainText(String raw) {
-    return parse(raw).body?.text ?? raw;
+    return catalogPlainText(raw);
   }
 
   _overlay(bool wrong, String announcement) {
@@ -885,111 +914,4 @@ orderlist(var elements, bool random) {
   else
     orderlist.shuffle();
   return orderlist;
-}
-
-List<InlineSpan> parseTextWithMath(String input, TextStyle Textstyle) {
-  List<InlineSpan> widgets = [];
-  List<String> parts = input.split('\$');
-
-  for (int i = 0; i < parts.length; i++) {
-    if (i % 2 == 0) {
-      if (parts[i].isNotEmpty) {
-        widgets.addAll(parseHtml(parts[i], Textstyle));
-      }
-    } else {
-      widgets.add(WidgetSpan(
-        child: Padding(
-          padding: const EdgeInsets.only(right: 6.0),
-          child: _BreakableMath(
-            expression: parts[i],
-            textStyle: Textstyle,
-          ),
-        ),
-        alignment: PlaceholderAlignment.middle,
-      ));
-    }
-  }
-
-  return widgets;
-}
-
-class _BreakableMath extends StatelessWidget {
-  final String expression;
-  final TextStyle textStyle;
-
-  const _BreakableMath({
-    required this.expression,
-    required this.textStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = Math.tex(
-      expression,
-      textStyle: textStyle,
-    ).texBreak().parts;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: parts.map((part) {
-            if (!constraints.hasBoundedWidth) return part;
-            return ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: part,
-              ),
-            );
-          }).toList(growable: false),
-        );
-      },
-    );
-  }
-}
-
-List<InlineSpan> parseHtml(String htmlString, TextStyle style) {
-  var document = parse(htmlString);
-  List<InlineSpan> spans = [];
-
-  for (var node in document.body!.nodes) {
-    if (node is dom.Text) {
-      if (node.text.isNotEmpty) {
-        spans.add(TextSpan(text: node.text, style: style));
-      }
-    } else if (node is dom.Element) {
-      TextStyle newStyle = style;
-      if (node.localName == 'b' || node.localName == 'strong') {
-        newStyle = style.copyWith(fontWeight: FontWeight.bold);
-      } else if (node.localName == 'i' || node.localName == 'em') {
-        newStyle = style.copyWith(fontStyle: FontStyle.italic);
-      } else if (node.localName == 'u' || node.localName == 'ins') {
-        newStyle = style.copyWith(decoration: TextDecoration.underline);
-      } else if (node.localName == 'br') {
-        spans.add(TextSpan(text: "\n", style: style));
-        continue;
-      }
-
-      if (node.hasChildNodes()) {
-        for (var child in node.nodes) {
-          if (child is dom.Text) {
-            spans.add(TextSpan(text: child.text, style: newStyle));
-          } else if (child is dom.Element) {
-            if (child.localName == 'br') {
-              spans.add(TextSpan(text: "\n", style: newStyle));
-            } else {
-              spans.add(TextSpan(text: child.text, style: newStyle));
-            }
-          }
-        }
-      } else {
-        if (node.text.isNotEmpty) {
-          spans.add(TextSpan(text: node.text, style: newStyle));
-        }
-      }
-    }
-  }
-  return spans;
 }

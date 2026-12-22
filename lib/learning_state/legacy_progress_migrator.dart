@@ -23,7 +23,7 @@ class LegacyMigrationResult {
 
 class LegacyProgressMigrator {
   static const String migrationSettingsKey = 'learningStateMigrationV1';
-  static const String legacySnapshotAsset = 'assets/questions/legacy_v1.json';
+  static const String legacySnapshotAsset = 'assets/migrations/legacy_v1.json';
 
   final Box<dynamic> legacyProgressBox;
   final Box<dynamic> settingsBox;
@@ -125,7 +125,9 @@ class LegacyProgressMigrator {
   }
 
   String _courseAssetFor(Set<int> classes) {
-    return 'assets/questions/${_courseIdFor(classes)}.json';
+    // Historical identifier retained in migration diagnostics. Course data is
+    // never loaded from this path; the migration uses only legacy_v1.json.
+    return 'assets/questions3/${_courseIdFor(classes)}.json';
   }
 
   String _courseIdFor(Set<int> classes) {

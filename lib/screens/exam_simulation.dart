@@ -1,3 +1,8 @@
+import 'package:fuenfzigohm/widgets/catalog_text.dart';
+import 'package:fuenfzigohm/widgets/question_image_semantics.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -14,7 +19,6 @@ import 'package:fuenfzigohm/custom_libs/url_launcher.dart';
 import 'package:fuenfzigohm/custom_libs/video_index.dart';
 import 'package:fuenfzigohm/exam/exam_simulation.dart';
 import 'package:fuenfzigohm/screens/pdfViewer.dart';
-import 'package:fuenfzigohm/screens/question.dart';
 import 'package:fuenfzigohm/style/style.dart';
 
 class ExamSimulationPage extends StatefulWidget {
@@ -29,28 +33,39 @@ class ExamSimulationPage extends StatefulWidget {
 class _ExamSimulationPageState extends State<ExamSimulationPage> {
   List<ExamCatalogQuestion>? _catalog;
   String? _error;
+  CatalogEdition? _edition;
 
   @override
   void initState() {
     super.initState();
     if (widget.initialCatalog != null) {
       _catalog = widget.initialCatalog;
-    } else {
-      _loadCatalog();
     }
   }
 
-  Future<void> _loadCatalog() async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.initialCatalog != null) return;
+    final edition = CatalogScope.editionOf(context);
+    if (_edition == edition) return;
+    _edition = edition;
+    _catalog = null;
+    _error = null;
+    _loadCatalog(edition);
+  }
+
+  Future<void> _loadCatalog(CatalogEdition edition) async {
     try {
-      final raw =
-          await rootBundle.loadString('assets/questions/Questions.json');
+      final raw = await rootBundle.loadString(edition.questionsPath);
       final catalog = buildExamCatalog(
         jsonDecode(raw) as Map<String, dynamic>,
+        edition: edition,
       );
-      if (!mounted) return;
+      if (!mounted || _edition != edition) return;
       setState(() => _catalog = catalog);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || _edition != edition) return;
       setState(() => _error = 'Der Fragenkatalog konnte nicht geladen werden.');
       debugPrint('Could not load exam catalog: $error');
     }
@@ -329,6 +344,7 @@ class _ExamSessionPageState extends State<ExamSessionPage> {
           correct: selected == 0,
           selectedAnswerKey: const ['a', 'b', 'c', 'd'][selected],
           source: 'exam',
+          edition: _question.question.edition,
         );
   }
 
@@ -579,21 +595,19 @@ class ExamQuestionCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text.rich(
-            TextSpan(
-              children: parseTextWithMath(
-                data['question']?.toString() ?? '',
-                Theme.of(context).textTheme.titleLarge ?? const TextStyle(),
-              ),
-            ),
-          ),
+          child: CatalogText(data['question']?.toString() ?? '',
+              edition: question.question.edition),
         ),
         if (data['picture_question'] != null) ...[
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _ExamPicture(
-              id: data['picture_question'].toString(),
+            child: QuestionImageSemantics(
+              description: data['alt'] as String?,
+              child: _ExamPicture(
+                id: data['picture_question'].toString(),
+                edition: question.question.edition,
+              ),
             ),
           ),
         ],
@@ -603,6 +617,7 @@ class ExamQuestionCard extends StatelessWidget {
             displayIndex++)
           _ExamAnswerTile(
             data: data,
+            edition: question.question.edition,
             sourceIndex: question.answerOrder[displayIndex],
             selected: selectedAnswer == question.answerOrder[displayIndex],
             revealResult: revealResult,
@@ -616,6 +631,7 @@ class ExamQuestionCard extends StatelessWidget {
 }
 
 class _ExamAnswerTile extends StatelessWidget {
+  final CatalogEdition edition;
   final Map<String, dynamic> data;
   final int sourceIndex;
   final bool selected;
@@ -623,6 +639,7 @@ class _ExamAnswerTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _ExamAnswerTile({
+    required this.edition,
     required this.data,
     required this.sourceIndex,
     required this.selected,
@@ -663,23 +680,21 @@ class _ExamAnswerTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (text != null && text.isNotEmpty)
-              Text.rich(
-                TextSpan(
-                  children: parseTextWithMath(
-                    text,
-                    Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: revealResult && (isCorrect || selected)
-                                  ? Colors.black87
-                                  : null,
-                            ) ??
-                        const TextStyle(),
-                  ),
-                ),
+              CatalogText(
+                text,
+                edition: edition,
+                color: revealResult && (isCorrect || selected)
+                    ? Colors.black87
+                    : null,
               ),
             if (picture != null && picture.isNotEmpty)
-              _ExamPicture(
-                id: picture,
-                useDarkForeground: revealResult && (isCorrect || selected),
+              AnswerImageSemantics(
+                description: data['alt_$key'] as String?,
+                child: _ExamPicture(
+                  id: picture,
+                  edition: edition,
+                  useDarkForeground: revealResult && (isCorrect || selected),
+                ),
               ),
           ],
         ),
@@ -689,10 +704,14 @@ class _ExamAnswerTile extends StatelessWidget {
 }
 
 class _ExamPicture extends StatelessWidget {
+  final CatalogEdition edition;
   final String id;
   final bool useDarkForeground;
 
-  const _ExamPicture({required this.id, this.useDarkForeground = false});
+  const _ExamPicture(
+      {required this.id,
+      required this.edition,
+      this.useDarkForeground = false});
 
   @override
   Widget build(BuildContext context) {
@@ -737,9 +756,9 @@ class _ExamPicture extends StatelessWidget {
             0,
           ])
         : null;
-    final image = pngPictures.contains(id)
-        ? Image.asset('assets/svgs/$id.png', width: width)
-        : SvgPicture.asset('assets/svgs/$id.svg', width: width);
+    final image = edition == CatalogEdition.third && pngPictures.contains(id)
+        ? Image.asset('${edition.imagesDirectory}/$id.png', width: width)
+        : SvgPicture.asset('${edition.imagesDirectory}/$id.svg', width: width);
     return Center(
       child: InteractiveViewer(
         boundaryMargin: const EdgeInsets.all(20),
@@ -981,24 +1000,26 @@ class ExamReviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final edition = result.question.edition;
+    final catalog = repositoryFor(edition).loadedCatalog;
     return Scaffold(
       appBar: AppBar(
         title: Text(result.question.id),
         actions: [
-          if (SolutionIndex.hasSolution(result.question.id))
+          if (SolutionIndex.hasSolution(result.question.id, catalog: catalog))
             IconButton(
               icon: const Icon(Icons.lightbulb, color: Colors.amber),
               tooltip: 'Lösungshinweis auf 50ohm.de',
               onPressed: () => launchURL(
-                SolutionIndex.urlFor(result.question.id),
+                SolutionIndex.urlFor(result.question.id, edition: edition),
               ),
             ),
-          if (VideoIndex.hasVideo(result.question.id))
+          if (VideoIndex.hasVideo(result.question.id, catalog: catalog))
             IconButton(
               icon: const Icon(Icons.smart_display, color: Colors.red),
               tooltip: 'Lernvideo von DL2YMR',
               onPressed: () => launchExternalURL(
-                VideoIndex.urlFor(result.question.id)!,
+                VideoIndex.urlFor(result.question.id, catalog: catalog)!,
               ),
             ),
         ],

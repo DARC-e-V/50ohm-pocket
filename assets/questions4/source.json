@@ -1,0 +1,20 @@
+{
+  "source_url": "https://www.bundesnetzagentur.de/SharedDocs/Downloads/DE/Sachgebiete/Telekommunikation/Unternehmen_Institutionen/Frequenzen/Amateurfunk/Fragenkatalog/PruefungsfragenZIPAuflage4.zip?__blob=publicationFile&v=3",
+  "archive_sha256": "815a36de2eda40a6e5b428f6b2e457cc0e0c0319bea12e9c0c2ab2e6f688cba4",
+  "original_files": {
+    "Questions.json": {
+      "archive_member": "Prüfungsfragen zum Erwerb von Amateurfunkprüfungsbescheinigungen (ZIP)/fragenkatalog.json",
+      "sha256": "2ca752c3ecbe3338bace619a24683405b085ac969b0ad2ef06fc5c0dc3c67b47"
+    },
+    "README.txt": {
+      "archive_member": "Prüfungsfragen zum Erwerb von Amateurfunkprüfungsbescheinigungen (ZIP)/README.txt",
+      "sha256": "28020e008e1ddc536eba7d63e4b8dde991cd265e7325a9b524a81ec2dac0aa28"
+    }
+  },
+  "question_count": 1744,
+  "svg_count": 685,
+  "edition_label": "4. Auflage, Dezember 2026",
+  "valid_from": "2027-04-01",
+  "validity_source_url": "https://www.bundesnetzagentur.de/SharedDocs/Downloads/DE/Sachgebiete/Telekommunikation/Unternehmen_Institutionen/Frequenzen/Amateurfunk/Fragenkatalog/PruefungsfragenAuflage4.pdf?__blob=publicationFile&v=2",
+  "metadata_note": "The original JSON metadata is preserved without correction. The edition label and validity above follow the official PDF (foreword, printed page 2)."
+}

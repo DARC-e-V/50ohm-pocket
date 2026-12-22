@@ -11,6 +11,14 @@ class WelcomeStartEvent extends WelcomeEvent {}
 
 class WelcomeBackEvent extends WelcomeEvent {}
 
+class WelcomeCatalogSelectEvent extends WelcomeEvent {
+  final CatalogEdition edition;
+  WelcomeCatalogSelectEvent(this.edition);
+
+  @override
+  List<Object?> get props => [edition];
+}
+
 class WelcomeCourseSelectEvent extends WelcomeEvent {
   final Set<int> course;
 

@@ -22,7 +22,8 @@ class Welcome extends StatelessWidget {
           }
           return BlocListener<WelcomeBloc, WelcomeState>(
             listener: (context, state) {
-              if (state.status == WelcomeStatus.courseSelected) {
+              if (state.status == WelcomeStatus.courseSelected &&
+                  ModalRoute.of(context)?.isCurrent == true) {
                 Navigator.pushNamedAndRemoveUntil(
                     context, "/learn", (r) => false);
               }

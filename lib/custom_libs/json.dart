@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -59,7 +63,13 @@ class Json {
 
   Future<Map<String, dynamic>> load(
       final String questionpath, int mainchapter, BuildContext context) async {
-    var rawdata = await rootBundle.loadString(questionpath);
+    final edition = CatalogScope.editionOf(context);
+    if (mainchapter == -1) {
+      // Here questionpath is a course ID, not a duplicated JSON asset.
+      data = await repositoryFor(edition).loadCourse(questionpath);
+      return data!;
+    }
+    var rawdata = await rootBundle.loadString(edition.questionsPath);
     Map<String, dynamic> importedData = jsonDecode(rawdata);
     final storedClasses =
         DatabaseWidget.of(context).settings_database.get("Klasse");
@@ -67,15 +77,8 @@ class Json {
         ? storedClasses.whereType<num>().map((value) => value.toInt()).toSet()
         : <int>{};
 
-    if (mainchapter == -1) {
-      // Guided course assets already contain the exact questions assigned to
-      // that course. A catalog class can legitimately occur in a later course.
-      this.data = importedData;
-    } else {
-      this.data =
-          importedData["sections"][mainchapter] as Map<String, dynamic>;
-      filterQuestionSections(this.data!, classes);
-    }
+    this.data = importedData["sections"][mainchapter] as Map<String, dynamic>;
+    filterQuestionSections(this.data!, classes);
     return this.data!;
   }
 
@@ -110,6 +113,27 @@ class Json {
       return this.data!["sections"][chapter]["questions"][question]
           ["picture_question"];
     }
+  }
+
+  String? questionImageDescription(int chapter, int? subchapter, int question) {
+    return _questionAt(chapter, subchapter, question)['alt'] as String?;
+  }
+
+  String? answerImageDescription(
+      int chapter, int? subchapter, int question, String imageId) {
+    final data = _questionAt(chapter, subchapter, question);
+    for (final key in ['a', 'b', 'c', 'd']) {
+      if (data['picture_$key'] == imageId) return data['alt_$key'] as String?;
+    }
+    return null;
+  }
+
+  Map _questionAt(int chapter, int? subchapter, int question) {
+    final section = data!['sections'][chapter];
+    final questions = subchapter == null
+        ? section['questions']
+        : section['sections'][subchapter]['questions'];
+    return questions[question] as Map;
   }
 
   questionid(var chapter, var subchapter, var question) {
@@ -303,12 +327,16 @@ class Json {
 class JsonWidget extends InheritedWidget {
   final Map<String, dynamic>? json;
   final int mainchapter;
+  final CatalogEdition edition;
+  final QuestionCatalog? catalog;
 
-  const JsonWidget(Widget child, this.json, this.mainchapter)
+  const JsonWidget(Widget child, this.json, this.mainchapter,
+      {this.edition = CatalogEdition.third, this.catalog})
       : super(child: child);
 
   @override
-  bool updateShouldNotify(covariant InheritedWidget oldWidget) => false;
+  bool updateShouldNotify(covariant JsonWidget oldWidget) =>
+      edition != oldWidget.edition || !identical(json, oldWidget.json);
 
   static JsonWidget? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<JsonWidget>();

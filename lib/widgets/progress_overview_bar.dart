@@ -140,72 +140,101 @@ class ProgressOverviewCard extends StatelessWidget {
     final int notStarted =
         answeredQuestions.where((answered) => !answered).length;
     final double percentage = total > 0 ? (learned / total) * 100 : 0;
+    final summary = 'Lernstand. Bisher wurden '
+        '${percentage.toStringAsFixed(0)}% gelernt. '
+        '$learned ${learned == 1 ? 'Frage wurde' : 'Fragen wurden'} gelernt, '
+        '$inProgress ${inProgress == 1 ? 'ist' : 'sind'} in Arbeit und '
+        '$notStarted ${notStarted == 1 ? 'ist' : 'sind'} noch offen.';
+    final tooltipKey = GlobalKey<TooltipState>();
 
-    return Tooltip(
-      message: learningProgressExplanation,
-      triggerMode: TooltipTriggerMode.tap,
-      showDuration: Duration(seconds: 8),
-      margin: EdgeInsets.symmetric(horizontal: 16),
-      child: Card(
-        margin: EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-        child: Padding(
-          padding: EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        'Lernstand',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: summary,
+      child: Tooltip(
+        key: tooltipKey,
+        excludeFromSemantics: true,
+        message: learningProgressExplanation,
+        triggerMode: TooltipTriggerMode.tap,
+        showDuration: Duration(seconds: 8),
+        margin: EdgeInsets.symmetric(horizontal: 16),
+        child: Card(
+          margin: EdgeInsets.symmetric(horizontal: 5, vertical: 8),
+          child: Padding(
+            padding: EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                                child: ExcludeSemantics(
+                                    child: Text(
+                              'Lernstand',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ))),
+                            SizedBox(width: 5),
+                            IconButton(
+                              tooltip: 'Lernstand erklären',
+                              icon: const Icon(Icons.info_outline, size: 16),
+                              onPressed: () => tooltipKey.currentState
+                                  ?.ensureTooltipVisible(),
+                            ),
+                          ],
                         ),
-                      ),
-                      SizedBox(width: 5),
-                      Icon(Icons.info_outline, size: 16),
-                    ],
-                  ),
-                  Text(
-                    '${percentage.toStringAsFixed(0)}% gelernt',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Theme.of(context).textTheme.bodySmall?.color,
+                        ExcludeSemantics(
+                            child: Text(
+                          '${percentage.toStringAsFixed(0)}% gelernt',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Theme.of(context).textTheme.bodySmall?.color,
+                          ),
+                        )),
+                      ],
+                    )),
+                SizedBox(height: 8),
+                ExcludeSemantics(
+                    child: ProgressOverviewBar(
+                  questionScores: questionScores,
+                  answeredQuestions: answeredQuestions,
+                  height: 20,
+                )),
+                SizedBox(height: 8),
+                ExcludeSemantics(
+                    child: Wrap(
+                  alignment: WrapAlignment.spaceAround,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    _LegendItem(
+                      color: Colors.green,
+                      label: 'Gelernt',
+                      count: learned,
                     ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 8),
-              ProgressOverviewBar(
-                questionScores: questionScores,
-                answeredQuestions: answeredQuestions,
-                height: 20,
-              ),
-              SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _LegendItem(
-                    color: Colors.green,
-                    label: 'Gelernt',
-                    count: learned,
-                  ),
-                  _LegendItem(
-                    color: Colors.orange,
-                    label: 'In Arbeit',
-                    count: inProgress,
-                  ),
-                  _LegendItem(
-                    color: Colors.grey,
-                    label: 'Offen',
-                    count: notStarted,
-                  ),
-                ],
-              ),
-            ],
+                    _LegendItem(
+                      color: Colors.orange,
+                      label: 'In Arbeit',
+                      count: inProgress,
+                    ),
+                    _LegendItem(
+                      color: Colors.grey,
+                      label: 'Offen',
+                      count: notStarted,
+                    ),
+                  ],
+                )),
+              ],
+            ),
           ),
         ),
       ),
@@ -238,10 +267,11 @@ class _LegendItem extends StatelessWidget {
           ),
         ),
         SizedBox(width: 4),
-        Text(
+        Flexible(
+            child: Text(
           '$label: $count',
           style: TextStyle(fontSize: 12),
-        ),
+        )),
       ],
     );
   }

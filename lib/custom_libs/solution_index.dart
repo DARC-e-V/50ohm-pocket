@@ -1,23 +1,19 @@
-import 'dart:convert';
-
-import 'package:flutter/services.dart';
-
-typedef SolutionIndexAssetLoader = Future<String> Function(String path);
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 
 class SolutionIndex {
-  static const assetPath = 'assets/questions/solutions.json';
   static Set<String> _questionIds = const {};
 
-  static Future<void> load({SolutionIndexAssetLoader? loadAsset}) async {
-    final loader = loadAsset ?? rootBundle.loadString;
-    final data = jsonDecode(await loader(assetPath)) as Map;
-    final ids = data['question_ids'] as List? ?? const [];
-    _questionIds = ids.map((id) => id.toString()).toSet();
+  static Future<void> load({QuestionCatalog? catalog}) async {
+    _questionIds =
+        (catalog ?? await edition3Catalog.load()).solutionQuestionIds;
   }
 
-  static bool hasSolution(String questionId) =>
-      _questionIds.contains(questionId);
+  static bool hasSolution(String questionId, {QuestionCatalog? catalog}) =>
+      (catalog?.solutionQuestionIds ?? _questionIds).contains(questionId);
 
-  static String urlFor(String questionId) =>
-      Uri.https('50ohm.de', '/$questionId.html').toString();
+  static String urlFor(String questionId,
+          {CatalogEdition edition = CatalogEdition.third}) =>
+      edition.websiteUrl('$questionId.html');
 }

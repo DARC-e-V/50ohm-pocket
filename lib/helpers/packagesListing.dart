@@ -72,7 +72,13 @@ class MiscOssLicenseSingle extends StatelessWidget {
   MiscOssLicenseSingle({required this.package});
 
   String _bodyText() {
-    return package.license!.split('\n').map((line) {
+    // Flutter SDK packages share the SDK's root license; the generator only
+    // includes that text on the main flutter entry.
+    final license = package.license ??
+        (package.isSdk
+            ? allDependencies.firstWhere((p) => p.name == 'flutter').license
+            : null);
+    return (license ?? 'Kein Lizenztext hinterlegt.').split('\n').map((line) {
       if (line.startsWith('//')) line = line.substring(2);
       line = line.trim();
       return line;

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:hive_ce/hive.dart';
 
+import '../lib/catalog/question_catalog.dart';
+
 const _courseIds = <String>{'N', 'E', 'NE', 'A', 'EA', 'NEA'};
 
 Future<void> main(List<String> arguments) async {
@@ -27,8 +29,11 @@ Future<void> main(List<String> arguments) async {
       throw StateError('Unsupported course: $courseId');
     }
 
-    final courseFile = File('assets/questions/$courseId.json');
-    final course = jsonDecode(await courseFile.readAsString());
+    final catalog = await QuestionCatalog.load(
+      assetDirectory: 'assets/questions3',
+      loadAsset: (path) => File(path).readAsString(),
+    );
+    final course = catalog.buildCourse(courseId);
     final groups = _questionGroups(course);
     final deviceId = settingsBox.get('learningStateDeviceId')?.toString() ??
         'local-test-seed';

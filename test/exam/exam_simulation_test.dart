@@ -11,7 +11,7 @@ void main() {
 
   test('catalog exposes enough questions for every official exam part',
       () async {
-    final raw = await rootBundle.loadString('assets/questions/Questions.json');
+    final raw = await rootBundle.loadString('assets/questions3/Questions.json');
     final catalog = buildExamCatalog(
       jsonDecode(raw) as Map<String, dynamic>,
     );
@@ -28,7 +28,7 @@ void main() {
 
   test('all official simulations contain 25 unique questions per part',
       () async {
-    final raw = await rootBundle.loadString('assets/questions/Questions.json');
+    final raw = await rootBundle.loadString('assets/questions3/Questions.json');
     final catalog = buildExamCatalog(
       jsonDecode(raw) as Map<String, dynamic>,
     );

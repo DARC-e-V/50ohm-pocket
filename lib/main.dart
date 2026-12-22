@@ -1,5 +1,9 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:fuenfzigohm/helpers/app_bloc_observer.dart';
+import 'package:fuenfzigohm/helpers/native_pdf_licenses.dart';
 import 'package:fuenfzigohm/repository/service/setting_service.dart';
 import 'package:fuenfzigohm/repository/setting_repository.dart';
 import 'package:fuenfzigohm/screens/aboutApp.dart';
@@ -7,6 +11,9 @@ import 'package:fuenfzigohm/screens/chapterSelection.dart';
 import 'package:fuenfzigohm/helpers/packagesListing.dart';
 import 'package:fuenfzigohm/helpers/questionsLicenseNotice.dart';
 import 'package:fuenfzigohm/learning_state/learning_state_repository.dart';
+import 'package:fuenfzigohm/navigation/app_route_observer.dart';
+import 'package:fuenfzigohm/navigation/training_link_inbox.dart';
+import 'package:fuenfzigohm/screens/training_link.dart';
 import 'package:fuenfzigohm/style/style.dart';
 import 'package:fuenfzigohm/ui/welcome/pages/welcome.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,6 +23,8 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  final trainingLinks = TrainingLinkInbox();
+  registerNativePdfLicenses();
   Bloc.observer = AppBlocObserver();
   runApp(
     FutureBuilder(
@@ -36,6 +45,7 @@ void main() {
             learningStateRepository: learningStateRepository,
             initialFontScale: initialFontScale,
             bookmarksDatabase: bookmarksDatabase,
+            trainingLinks: trainingLinks,
           );
         }
         if (snapshot.hasError) {
@@ -60,6 +70,7 @@ class PocketApp extends StatefulWidget {
   final double initialFontScale;
   final LearningStateRepository learningStateRepository;
   final Box bookmarksDatabase;
+  final TrainingLinkInbox? trainingLinks;
 
   const PocketApp({
     super.key,
@@ -68,6 +79,7 @@ class PocketApp extends StatefulWidget {
     required this.initialFontScale,
     required this.learningStateRepository,
     required this.bookmarksDatabase,
+    this.trainingLinks,
   });
 
   @override
@@ -77,13 +89,21 @@ class PocketApp extends StatefulWidget {
 class _PocketAppState extends State<PocketApp> {
   late final ValueNotifier<double> _fontScaleNotifier;
   late final ValueNotifier<ThemeMode> _themeModeNotifier;
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  late final TrainingLinkInbox _trainingLinks;
+  bool _linkScheduled = false;
 
   @override
   void initState() {
     super.initState();
+    _trainingLinks = widget.trainingLinks ?? TrainingLinkInbox();
+    _trainingLinks.addListener(_scheduleTrainingLink);
+    _scheduleTrainingLink();
     _fontScaleNotifier = ValueNotifier<double>(widget.initialFontScale);
-    final savedThemeMode = widget.settingsDatabase.get("themeMode") as String? ?? "system";
-    _themeModeNotifier = ValueNotifier<ThemeMode>(_stringToThemeMode(savedThemeMode));
+    final savedThemeMode =
+        widget.settingsDatabase.get("themeMode") as String? ?? "system";
+    _themeModeNotifier =
+        ValueNotifier<ThemeMode>(_stringToThemeMode(savedThemeMode));
   }
 
   ThemeMode _stringToThemeMode(String value) {
@@ -110,9 +130,23 @@ class _PocketAppState extends State<PocketApp> {
 
   @override
   void dispose() {
+    _trainingLinks.removeListener(_scheduleTrainingLink);
+    if (widget.trainingLinks == null) _trainingLinks.dispose();
     _fontScaleNotifier.dispose();
     _themeModeNotifier.dispose();
     super.dispose();
+  }
+
+  void _scheduleTrainingLink() {
+    if (_linkScheduled) return;
+    _linkScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _linkScheduled = false;
+      if (!mounted) return;
+      final url = _trainingLinks.takePending();
+      if (url != null) _navigatorKey.currentState!.pushNamed(url);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _updateFontScale(double scale) {
@@ -133,6 +167,37 @@ class _PocketAppState extends State<PocketApp> {
     widget.settingsDatabase.put("themeMode", _themeModeToString(mode));
   }
 
+  Map<String, WidgetBuilder> get _routes => {
+        '/': (context) => const Welcome(),
+        '/learn': (context) => Learningmodule(),
+        '/welcome': (context) => const Welcome(),
+        '/appPackages': (context) => OssLicensesPage(),
+        '/questionsLicenseNotice': (context) => QuestionsLicensePage(),
+        '/aboutApp': (context) => AboutAppPage(),
+      };
+
+  Route<dynamic> _generateRoute(RouteSettings settings) => MaterialPageRoute(
+        settings: settings,
+        builder: (_) => TrainingLinkPage(url: settings.name ?? ''),
+      );
+
+  List<Route<dynamic>> _initialRoutes(String name) {
+    return [
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/'),
+        builder: (_) => const Welcome(),
+      ),
+      // Android delivers a cold-start URI as the initial route. Keep the
+      // normal app underneath it so Back and lesson completion work normally.
+      if (name != '/')
+        if (_routes[name] case final builder?)
+          MaterialPageRoute(
+              settings: RouteSettings(name: name), builder: builder)
+        else
+          _generateRoute(RouteSettings(name: name)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppSettingsScope(
@@ -151,49 +216,60 @@ class _PocketAppState extends State<PocketApp> {
               settings_database: widget.settingsDatabase,
             ),
           ),
-          child: ValueListenableBuilder<double>(
-            valueListenable: _fontScaleNotifier,
-            builder: (context, fontScale, _) {
-              return ValueListenableBuilder<ThemeMode>(
-                valueListenable: _themeModeNotifier,
-                builder: (context, themeMode, _) {
-                  return MaterialApp(
-                    theme: lightmode(),
-                    darkTheme: darkmode(),
-                    themeMode: themeMode,
-                    title: '50ohm-pocket',
-                    locale: const Locale('de', 'DE'),
-                    localizationsDelegates: const [
-                      GlobalMaterialLocalizations.delegate,
-                      GlobalWidgetsLocalizations.delegate,
-                      GlobalCupertinoLocalizations.delegate,
-                    ],
-                    supportedLocales: const [
-                      Locale('de', 'DE'),
-                    ],
-                    home: Welcome(),
-                    routes: {
-                      '/learn': (context) => Learningmodule(),
-                      '/welcome': (context) => Welcome(),
-                      '/appPackages': (context) => OssLicensesPage(),
-                      '/questionsLicenseNotice': (context) =>
-                          QuestionsLicensePage(),
-                      '/aboutApp': (context) => AboutAppPage(),
-                    },
-                    builder: (context, child) {
-                      final mediaQuery = MediaQuery.of(context);
-                      return MediaQuery(
-                        data: mediaQuery.copyWith(
-                          textScaler: TextScaler.linear(fontScale),
-                        ),
-                        child: child ?? const SizedBox.shrink(),
-                      );
-                    },
-                    debugShowCheckedModeBanner: false,
-                  );
-                },
+          child: ValueListenableBuilder<Box>(
+            valueListenable: widget.settingsDatabase.listenable(
+              keys: [CatalogEdition.settingsKey],
+            ),
+            builder: (context, settings, child) {
+              final edition = CatalogEdition.fromStored(
+                settings.get(CatalogEdition.settingsKey),
+              );
+              return CatalogScope(
+                edition: edition,
+                catalog: repositoryFor(edition).loadedCatalog,
+                child: child!,
               );
             },
+            child: ValueListenableBuilder<double>(
+              valueListenable: _fontScaleNotifier,
+              builder: (context, fontScale, _) {
+                return ValueListenableBuilder<ThemeMode>(
+                  valueListenable: _themeModeNotifier,
+                  builder: (context, themeMode, _) {
+                    return MaterialApp(
+                      navigatorKey: _navigatorKey,
+                      theme: lightmode(),
+                      darkTheme: darkmode(),
+                      themeMode: themeMode,
+                      title: '50ohm-pocket',
+                      locale: const Locale('de', 'DE'),
+                      localizationsDelegates: const [
+                        GlobalMaterialLocalizations.delegate,
+                        GlobalWidgetsLocalizations.delegate,
+                        GlobalCupertinoLocalizations.delegate,
+                      ],
+                      supportedLocales: const [
+                        Locale('de', 'DE'),
+                      ],
+                      routes: _routes,
+                      onGenerateRoute: _generateRoute,
+                      onGenerateInitialRoutes: _initialRoutes,
+                      navigatorObservers: [appRouteObserver],
+                      builder: (context, child) {
+                        final mediaQuery = MediaQuery.of(context);
+                        return MediaQuery(
+                          data: mediaQuery.copyWith(
+                            textScaler: TextScaler.linear(fontScale),
+                          ),
+                          child: child ?? const SizedBox.shrink(),
+                        );
+                      },
+                      debugShowCheckedModeBanner: false,
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),

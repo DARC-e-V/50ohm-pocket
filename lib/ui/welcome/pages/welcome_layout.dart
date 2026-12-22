@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:fuenfzigohm/ui/welcome/bloc/welcome_bloc.dart';
 import 'package:fuenfzigohm/repository/models/course_class.dart';
+import 'package:fuenfzigohm/widgets/catalog_selection.dart';
 
 class WelcomeLayout extends StatelessWidget {
   const WelcomeLayout({super.key});
@@ -25,6 +26,16 @@ class WelcomeLayout extends StatelessWidget {
   Widget _getScreen(BuildContext context, WelcomeStatus status) {
     if (status == WelcomeStatus.initial) {
       return WelcomeGreeting();
+    } else if (status == WelcomeStatus.catalogSelection) {
+      final bloc = context.read<WelcomeBloc>();
+      return CatalogSelection(
+        onboarding: true,
+        initialEdition: bloc.state.selectedEdition,
+        saving: bloc.state.saving,
+        error: bloc.state.error,
+        onSelected: (edition) => bloc.add(WelcomeCatalogSelectEvent(edition)),
+        onBack: () => bloc.add(WelcomeBackEvent()),
+      );
     } else if (status == WelcomeStatus.courseSelection) {
       return WelcomeCourseSelection();
     }

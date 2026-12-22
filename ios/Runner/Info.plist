@@ -24,6 +24,17 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>de.darc.50ohm.training</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fiftyohm</string>
+			</array>
+		</dict>
+	</array>
 	<key>FLTEnableImpeller</key>
 	<false/>
 	<key>ITSAppUsesNonExemptEncryption</key>

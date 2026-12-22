@@ -1,3 +1,7 @@
+import 'package:fuenfzigohm/widgets/chapter_heading.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'dart:convert';
 
 import 'package:fuenfzigohm/constants.dart';
@@ -8,6 +12,7 @@ import 'package:fuenfzigohm/custom_libs/url_launcher.dart';
 import 'package:fuenfzigohm/custom_libs/section_urls.dart';
 import 'package:fuenfzigohm/learning/continuous_course.dart';
 import 'package:fuenfzigohm/learning/learning_mode.dart';
+import 'package:fuenfzigohm/navigation/app_route_observer.dart';
 import 'package:fuenfzigohm/screens/continuous_learning.dart';
 import 'package:fuenfzigohm/screens/question.dart';
 import 'package:fuenfzigohm/screens/settings.dart';
@@ -72,10 +77,10 @@ List<String> freeLearningOverviewQuestionIds(
 }
 
 Future<List<String>> loadFreeLearningOverviewQuestionIds(
-  Iterable<int> selectedClasses,
-) async {
-  final rawCatalog =
-      await rootBundle.loadString('assets/questions/Questions.json');
+  Iterable<int> selectedClasses, {
+  CatalogEdition edition = CatalogEdition.third,
+}) async {
+  final rawCatalog = await rootBundle.loadString(edition.questionsPath);
   return freeLearningOverviewQuestionIds(
     jsonDecode(rawCatalog) as Map<String, dynamic>,
     selectedClasses,
@@ -94,11 +99,33 @@ String lessonRowTitle(Json json, int chapter, int row) =>
         : json.subchapter_name(chapter, row);
 
 class Learningmodule extends StatefulWidget {
+  Learningmodule({super.key});
   @override
   createState() => _LearningmoduleState();
 }
 
-class _LearningmoduleState extends State<Learningmodule> {
+class _LearningmoduleState extends State<Learningmodule> with RouteAware {
+  ModalRoute<dynamic>? _observedRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == _observedRoute) return;
+    appRouteObserver.unsubscribe(this);
+    _observedRoute = route;
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() => setState(() {});
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
   bool reload = false;
   String? _overviewCourseKey;
   Future<List<String>>? _overviewQuestionIds;
@@ -107,10 +134,12 @@ class _LearningmoduleState extends State<Learningmodule> {
     Iterable<int> selectedClasses,
   ) {
     final sortedClasses = selectedClasses.toList()..sort();
-    final courseKey = sortedClasses.join(',');
+    final edition = CatalogScope.editionOf(context);
+    final courseKey = '${edition.number}:${sortedClasses.join(',')}';
     if (_overviewQuestionIds == null || _overviewCourseKey != courseKey) {
       _overviewCourseKey = courseKey;
-      _overviewQuestionIds = loadFreeLearningOverviewQuestionIds(sortedClasses);
+      _overviewQuestionIds =
+          loadFreeLearningOverviewQuestionIds(sortedClasses, edition: edition);
     }
     return _overviewQuestionIds!;
   }
@@ -118,8 +147,7 @@ class _LearningmoduleState extends State<Learningmodule> {
   @override
   Widget build(BuildContext context) {
     final settings = DatabaseWidget.of(context).settings_database;
-    final courseOrdering = LearningMode.read(settings) !=
-        LearningMode.catalog;
+    final courseOrdering = LearningMode.read(settings) != LearningMode.catalog;
     final storedClasses =
         DatabaseWidget.of(context).settings_database.get("Klasse");
     final selectedClasses = storedClasses is Iterable
@@ -208,7 +236,7 @@ class _LearningmoduleState extends State<Learningmodule> {
                     itemBuilder: (content, index) {
                       return chapterbuilder(
                         context,
-                        'assets/questions/Questions.json',
+                        CatalogScope.editionOf(context).questionsPath,
                         freeLearningPages[index],
                         overviewQuestionIds: overviewQuestionIds,
                         swipeHint: freeLearningSwipeHintForClasses(
@@ -256,7 +284,10 @@ class _LearningmoduleState extends State<Learningmodule> {
         break;
       case 1:
         Navigator.of(context)
-            .push(MaterialPageRoute(builder: (context) => Settingspage()));
+            .push(MaterialPageRoute(builder: (context) => Settingspage()))
+            .then((_) {
+          if (mounted) setState(() {});
+        });
         break;
       case 0:
         Navigator.of(context)
@@ -270,7 +301,9 @@ class _LearningmoduleState extends State<Learningmodule> {
 
   Widget chapterbuilder(var context, var path, var mainchapter,
       {String? swipeHint, Future<List<String>>? overviewQuestionIds}) {
+    final edition = CatalogScope.editionOf(context);
     return FutureBuilder(
+      key: ValueKey('${edition.number}:$path:$mainchapter'),
       future: Future.wait<Object>([
         Json(null).load(path, mainchapter, context),
         if (overviewQuestionIds != null) overviewQuestionIds,
@@ -285,7 +318,9 @@ class _LearningmoduleState extends State<Learningmodule> {
                   overviewQuestionIds:
                       results.length > 1 ? results[1] as List<String> : null),
               data,
-              mainchapter);
+              mainchapter,
+              edition: edition,
+              catalog: repositoryFor(edition).loadedCatalog);
         } else if (snapshot.hasError) {
           print(snapshot.error);
           return Text("Konnte die Fragen nicht laden");
@@ -297,7 +332,8 @@ class _LearningmoduleState extends State<Learningmodule> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 CircularProgressIndicator(),
-                Text("Inhalte werden geladen ..."),
+                const SizedBox(width: 12),
+                const Flexible(child: Text("Inhalte werden geladen ...")),
               ],
             ),
           );
@@ -325,7 +361,7 @@ class _LearningmoduleState extends State<Learningmodule> {
       constraints: BoxConstraints(maxWidth: 800, minWidth: 0),
       child: Padding(
           padding: EdgeInsets.only(left: 5, right: 5),
-          child: ListView.builder(
+          child: AccessibleChapterList(
               itemCount: lessonListItemCount(json.mainchaptersize()),
               itemBuilder: (context, i) {
                 if (i == 0) {
@@ -334,13 +370,18 @@ class _LearningmoduleState extends State<Learningmodule> {
                           top: 8, right: std_padding, left: std_padding),
                       child: Column(
                         children: [
-                          Text(
-                            "${json.main_chapter_name()}",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 35,
-                            ),
-                          ),
+                          Semantics(
+                              header: true,
+                              headingLevel: 1,
+                              child: Text(
+                                "${json.main_chapter_name()}",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: mainchapter == -1 ? 28 : 35,
+                                ),
+                              )),
+                          Text(CatalogScope.editionOf(context).label),
                           if (swipeHint != null) ...[
                             SizedBox(height: 6),
                             Text(
@@ -396,7 +437,10 @@ class _LearningmoduleState extends State<Learningmodule> {
         database.settings_database.get('Klasse') as List? ?? [];
     final course =
         courseIdFromSelectedClasses(storedClasses.whereType<int>().toList());
-    final lessons = continuousCourseLessons(json.data!, course);
+    final edition =
+        JsonWidget.maybeOf(context)?.edition ?? CatalogScope.editionOf(context);
+    final lessons =
+        continuousCourseLessons(json.data!, course, edition: edition);
     if (lessons.isEmpty) return;
     final initialLesson = chapter == null
         ? continuousCourseEntryLesson(json.data!, lessons,
@@ -409,6 +453,7 @@ class _LearningmoduleState extends State<Learningmodule> {
         data: json.data!,
         lessons: lessons,
         initialLesson: initialLesson,
+        catalogEdition: edition,
       ),
     ));
     if (mounted) setState(() {});
@@ -418,7 +463,7 @@ class _LearningmoduleState extends State<Learningmodule> {
     int totalQuestions = json.getTotalQuestionCount(currentmainchapter);
 
     return SizedBox(
-      width: 100,
+      width: double.infinity,
       child: Container(
           margin: EdgeInsets.only(top: std_padding),
           decoration: BoxDecoration(
@@ -433,63 +478,11 @@ class _LearningmoduleState extends State<Learningmodule> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  ExcludeSemantics(
-                      child: TextButton(
-                    onPressed: () {},
-                    style: TextButton.styleFrom(
-                      minimumSize: Size.fromHeight(100),
-                      backgroundColor: main_col.withOpacity(0.7),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(5),
-                        topRight: Radius.circular(5),
-                      )),
-                    ),
-                    // onPressed: () async {
-                    //   Navigator.of(context).push(
-                    //     MaterialPageRoute(builder: (BuildContext context) => Question(context, orderlist(json.chaptersize(currentmainchapter), true), currentmainchapter)),
-                    //   ).then((value){
-                    //     if(value ?? false){
-                    //       setState(() {});
-                    //     }
-                    //   });
-                    // },
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            json.chapter_names(currentmainchapter),
-                            style: Theme.of(context).textTheme.headlineSmall,
-                            textAlign: TextAlign.center,
-                          ),
-                          if (totalQuestions > 0) ...[
-                            SizedBox(height: 8),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.25),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '$totalQuestions ${totalQuestions == 1 ? 'Frage' : 'Fragen'}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  )),
-                  SizedBox(
-                    height: 8,
+                  ChapterHeading(
+                    title: json.chapter_names(currentmainchapter),
+                    questionCount: totalQuestions,
                   ),
+                  const SizedBox(height: 8),
                   chapterLesson(currentmainchapter, json),
                 ],
               ))),
@@ -507,108 +500,110 @@ class _LearningmoduleState extends State<Learningmodule> {
             ? json.chapterQuestionCount(chapter)
             : json.subchaptersize(chapter, subchapter);
 
-        return Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(5),
-                bottomRight: Radius.circular(5)),
-          ),
-          margin: EdgeInsets.only(top: 10),
-          child: Column(
-            children: [
-              ExcludeSemantics(
-                child: LinearProgressIndicator(
-                  value: DatabaseWidget.of(context)
-                      .learningStateRepository
-                      .progressForQuestions(
-                        json.getQuestionIds(
-                          chapter,
-                          hasDirectQuestions ? null : subchapter,
-                        ),
-                      ),
-                  color: main_col,
-                ),
+        final title = lessonRowTitle(json, chapter, subchapter);
+        final progress = DatabaseWidget.of(context)
+            .learningStateRepository
+            .progressForQuestions(json.getQuestionIds(
+                chapter, hasDirectQuestions ? null : subchapter));
+        void openLesson() {
+          if (LearningMode.read(DatabaseWidget.of(context).settings_database) ==
+              LearningMode.continuous) {
+            _openContinuousCourse(context, json,
+                chapter: chapter,
+                subchapter: hasDirectQuestions ? null : subchapter);
+            return;
+          }
+          Navigator.of(context)
+              .push(MaterialPageRoute(
+            builder: (_) => Question(
+                context, hasDirectQuestions ? [] : [subchapter], chapter),
+          ))
+              .then((value) {
+            if (value == true && mounted) setState(() {});
+          });
+        }
+
+        return Semantics(
+            container: true,
+            button: true,
+            excludeSemantics: true,
+            label: 'Abschnitt: $title mit insgesamt $questionCount '
+                '${questionCount == 1 ? 'Frage' : 'Fragen'}. '
+                'Es wurde bereits zu ${(progress * 100).toStringAsFixed(0)}% abgeschlossen.',
+            onTap: openLesson,
+            child: Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(5),
+                    bottomRight: Radius.circular(5)),
               ),
-              ListTile(
-                contentPadding: EdgeInsetsDirectional.only(start: 16, end: 8),
-                onTap: () async {
-                  final settings = DatabaseWidget.of(context).settings_database;
-                  if (LearningMode.read(settings) == LearningMode.continuous) {
-                    await _openContinuousCourse(context, json,
-                        chapter: chapter,
-                        subchapter: hasDirectQuestions ? null : subchapter);
-                    return;
-                  }
-                  Navigator.of(context)
-                      .push(
-                    MaterialPageRoute(
-                      builder: (BuildContext materialcontext) => Question(
-                        context,
-                        hasDirectQuestions ? [] : [subchapter],
-                        chapter,
+              margin: EdgeInsets.only(top: 10),
+              child: Column(
+                children: [
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      color: main_col,
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding:
+                        EdgeInsetsDirectional.only(start: 16, end: 8),
+                    onTap: openLesson,
+                    leading: ExcludeSemantics(
+                        child: Icon(
+                            starticon(json.chaptericon(chapter, subchapter)))),
+                    title: Text(
+                      title,
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    trailing: Semantics(
+                      label: "$questionCount Fragen",
+                      child: ExcludeSemantics(
+                        child: Container(
+                          width: 40,
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          decoration: BoxDecoration(
+                            color: main_col.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: main_col.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            '$questionCount',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: main_col,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   )
-                      .then((value) {
-                    if (value ?? false) {
-                      setState(() {});
-                    }
-                  });
-                },
-                leading: ExcludeSemantics(
-                    child:
-                        Icon(starticon(json.chaptericon(chapter, subchapter)))),
-                title: Text(
-                  lessonRowTitle(json, chapter, subchapter),
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-                trailing: Semantics(
-                  label: "$questionCount Fragen",
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 40,
-                      padding: EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        color: main_col.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: main_col.withOpacity(0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        '$questionCount',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: main_col,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            ],
-          ),
-        );
+                ],
+              ),
+            ));
       });
 
   getUserClass(BuildContext context) {
     print(DatabaseWidget.of(context).settings_database.get("Klasse"));
     switch (DatabaseWidget.of(context).settings_database.get("Klasse")) {
       case [1]:
-        return chapterbuilder(context, 'assets/questions/N.json', -1);
+        return chapterbuilder(context, 'N', -1);
       case [1, 2]:
-        return chapterbuilder(context, 'assets/questions/NE.json', -1);
+        return chapterbuilder(context, 'NE', -1);
       case [1, 2, 3]:
-        return chapterbuilder(context, 'assets/questions/NEA.json', -1);
+        return chapterbuilder(context, 'NEA', -1);
       case [2]:
-        return chapterbuilder(context, 'assets/questions/E.json', -1);
+        return chapterbuilder(context, 'E', -1);
       case [3]:
-        return chapterbuilder(context, 'assets/questions/A.json', -1);
+        return chapterbuilder(context, 'A', -1);
       case [2, 3]:
-        return chapterbuilder(context, 'assets/questions/EA.json', -1);
+        return chapterbuilder(context, 'EA', -1);
     }
   }
 }
