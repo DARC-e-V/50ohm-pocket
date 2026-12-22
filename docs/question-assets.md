@@ -97,7 +97,49 @@ Die Metadaten im Original-JSON nennen abweichend den 24. Dezember 2026 als
 Gültigkeitsbeginn. `source.json` hält separat die Bezeichnung „4. Auflage,
 Dezember 2026“ und den 1. April 2027 aus dem offiziellen PDF-Vorwort fest.
 Die Originaldatei bleibt unverändert. Für beide Auflagen gelten vorerst die
-Hilfsmittel von 2024. Das angepasste LaTeX-Rendering folgt separat.
+Hilfsmittel von 2024.
+
+## LaTeX-Darstellung
+
+Fragen, Antworten und Prüfungssimulation verwenden gemeinsam
+`lib/widgets/catalog_text.dart`. Der Text wird vor der HTML-Verarbeitung in
+Fließtext und Formeln zerlegt; dadurch bleiben etwa `<` und `>` innerhalb
+von Formeln erhalten. Außerhalb von Formeln werden die Textregeln aus
+[50ohm renderer/latex.py](https://github.com/DARC-e-V/50ohm/blob/main/renderer/latex.py)
+und `question_html_renderer.py` umgesetzt: `~` als geschütztes Leerzeichen,
+`\dots`, `\S`, `\enquote{…}` und `\underline{…}`. Bestehendes HTML aus
+Auflage 3 wird weiter unterstützt, einschließlich verschachtelter Formatierung.
+
+Die Makros in `lib/rendering/catalog_latex.dart` entsprechen
+[50ohm assets/latex.js](https://github.com/DARC-e-V/50ohm/blob/main/assets/latex.js).
+Sie werden dem vorhandenen `flutter_math_fork` über `TexParserSettings`
+übergeben. Dazu gehören `\num`, `\numrange`, `\qty`, `\qtyrange`, `\unit`,
+`\symup` sowie die Einheiten und Präfixe. Zahlen behalten Dezimaltrennzeichen
+und Vorzeichen; Tausendergruppen, Nachkommastellen und Exponenten werden wie
+auf der Website formatiert. Gradangaben erhalten keinen zusätzlichen Abstand
+vor dem Gradzeichen. Bereiche unterstützen die Option `range-phrase`.
+Der Standard-Bis-Strich wird ausdrücklich als „–“ übergeben, da Flutter Math
+die KaTeX-Textligatur `\text{--}` sonst als zwei Bindestriche darstellt.
+
+Inline-Formeln (`$…$`, `\(…\)`) verwenden den Textmodus, Display-Formeln
+(`$$…$$`, `\[…\]`) den Displaymodus. Lange Ausdrücke werden weiterhin an
+mathematischen Umbruchstellen aufgeteilt und bei Bedarf auf die verfügbare
+Breite verkleinert. Die JSON-Quellen bleiben unverändert.
+Die Teilstücke und angrenzender Fließtext werden an der alphabetischen
+Grundlinie ausgerichtet, damit Hochzahlen, Zahlen und Einheiten nicht
+gegeneinander versetzt sind. Die Schriftvergrößerung wird einmal über den
+umgebenden Inline-Span angewandt. Auch ein verkleinertes, nicht weiter
+teilbares Formelstück meldet seine entsprechend skalierte Grundlinie.
+`CatalogText` verwendet für Frage und Antworten einheitlich `bodyLarge`
+(standardmäßig 16 statt bisher 22), passend zur normalen Schrift in
+Lesezeichen und Einstellungen. Das gilt auch in der Prüfungssimulation.
+Die Schriftgrößeneinstellung skaliert diesen Grundwert proportional.
+
+Die Tests vergleichen Zahlen und Makro-Syntaxbäume mit unabhängig durch das
+originale 50ohm-JavaScript erzeugten Referenzwerten in
+`test/fixtures/catalog_latex.json` (inklusive Quell-URL und SHA-256).
+Zusätzlich werden alle Formeln beider Auflagen geparst sowie schmale Ansichten,
+große Schrift, HTML und die zugängliche Ausgabe der Textbefehle geprüft.
 
 ## Auflage auswählen
 

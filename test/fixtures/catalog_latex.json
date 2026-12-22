@@ -1,0 +1,374 @@
+{
+  "source": "https://github.com/DARC-e-V/50ohm/blob/main/assets/latex.js",
+  "sha256": "ee4dcf13ca033bedda190af2d7ae3370bc6449a60bc526798ba9569e4b944024",
+  "numbers": [
+    {
+      "input": "0",
+      "expected": "0"
+    },
+    {
+      "input": "9999",
+      "expected": "9999"
+    },
+    {
+      "input": "10000",
+      "expected": "10\\,000"
+    },
+    {
+      "input": "123456789",
+      "expected": "123\\,456\\,789"
+    },
+    {
+      "input": "-12345",
+      "expected": "-12\\,345"
+    },
+    {
+      "input": "+10000",
+      "expected": "+10\\,000"
+    },
+    {
+      "input": "0,1234",
+      "expected": "0,123\\,4"
+    },
+    {
+      "input": "14,199858",
+      "expected": "14,199\\,858"
+    },
+    {
+      "input": "1.23456789",
+      "expected": "1.234\\,567\\,89"
+    },
+    {
+      "input": "1e0",
+      "expected": "1"
+    },
+    {
+      "input": "1e+00",
+      "expected": "1"
+    },
+    {
+      "input": "1e+03",
+      "expected": "1\\cdot 10^{3}"
+    },
+    {
+      "input": "1e-06",
+      "expected": "1\\cdot 10^{-6}"
+    },
+    {
+      "input": "  -12000,000001e+02  ",
+      "expected": "-12\\,000,000\\,001\\cdot 10^{2}"
+    },
+    {
+      "input": "\\pm 1",
+      "expected": "\\pm1"
+    },
+    {
+      "input": "\\\\pm 0,001234",
+      "expected": "\\pm0,001\\,234"
+    },
+    {
+      "input": "2\\pi",
+      "expected": "2\\pi"
+    },
+    {
+      "input": "",
+      "expected": ""
+    }
+  ],
+  "expansions": [
+    {
+      "input": "\\num{12345,678901e-03}",
+      "expected": "12\\,345,678\\,901\\cdot 10^{-3}"
+    },
+    {
+      "input": "\\num{\\pm 0,001234}",
+      "expected": "\\pm0,001\\,234"
+    },
+    {
+      "input": "\\numrange{100}{300}",
+      "expected": "100\\,\\text{--}\\,300"
+    },
+    {
+      "input": "\\numrange[range-phrase={\\text{~und~}}]{1}{2}",
+      "expected": "1{\\text{~und~}}2"
+    },
+    {
+      "input": "\\qty{1,5}{\\volt}",
+      "expected": "1,5\\,\\mathrm{\\volt}"
+    },
+    {
+      "input": "\\qty{180}{\\degree}",
+      "expected": "180\\mathrm{\\degree}"
+    },
+    {
+      "input": "\\qty{20}{\\degreeCelsius}",
+      "expected": "20\\mathrm{\\degreeCelsius}"
+    },
+    {
+      "input": "\\qty[parse-numbers = false]{2\\pi}{\\volt}",
+      "expected": "2\\pi\\,\\mathrm{\\volt}"
+    },
+    {
+      "input": "\\qty[per-mode=symbol]{150000}{\\kilo\\meter\\per\\second}",
+      "expected": "150\\,000\\,\\mathrm{\\kilo\\meter\\per\\second}"
+    },
+    {
+      "input": "\\qtyrange[range-phrase={\\text{~und~}}]{14,199858}{14,200142}{\\mega\\hertz}",
+      "expected": "14,199\\,858{\\text{~und~}}14,200\\,142\\,\\mathrm{\\mega\\hertz}"
+    },
+    {
+      "input": "\\qtyrange{130}{170}{\\ohm}",
+      "expected": "130\\,\\text{--}\\,170\\,\\mathrm{\\ohm}"
+    },
+    {
+      "input": "\\qtyrange{90}{180}{\\degree}",
+      "expected": "90\\,\\text{--}\\,180\\mathrm{\\degree}"
+    },
+    {
+      "input": "\\unit[per-mode=symbol]{\\milli\\ampere\\per\\meter}",
+      "expected": "{\\mathrm{\\milli\\ampere\\per\\meter}}"
+    },
+    {
+      "input": "\\unit{\\meter\\squared}",
+      "expected": "{\\mathrm{\\meter\\squared}}"
+    },
+    {
+      "input": "\\unit{\\degreeCelsius}",
+      "expected": "{\\mathrm{\\degreeCelsius}}"
+    }
+  ],
+  "aliases": [
+    {
+      "input": "\\symup{max}",
+      "expected": "\\text{max}"
+    },
+    {
+      "input": "\\squared",
+      "expected": "{^{2}}"
+    },
+    {
+      "input": "\\cubed",
+      "expected": "{^{3}}"
+    },
+    {
+      "input": "\\per",
+      "expected": "/"
+    },
+    {
+      "input": "\\percent",
+      "expected": "\\%"
+    },
+    {
+      "input": "\\ppm",
+      "expected": "\\text{ppm}"
+    },
+    {
+      "input": "\\tera",
+      "expected": "\\text{T}"
+    },
+    {
+      "input": "\\giga",
+      "expected": "\\text{G}"
+    },
+    {
+      "input": "\\mega",
+      "expected": "\\text{M}"
+    },
+    {
+      "input": "\\kilo",
+      "expected": "\\text{k}"
+    },
+    {
+      "input": "\\dezi",
+      "expected": "\\text{d}"
+    },
+    {
+      "input": "\\centi",
+      "expected": "\\text{c}"
+    },
+    {
+      "input": "\\milli",
+      "expected": "\\text{m}"
+    },
+    {
+      "input": "\\micro",
+      "expected": "\\text{μ}"
+    },
+    {
+      "input": "\\nano",
+      "expected": "\\text{n}"
+    },
+    {
+      "input": "\\pico",
+      "expected": "\\text{p}"
+    },
+    {
+      "input": "\\kilogram",
+      "expected": "\\text{kg}"
+    },
+    {
+      "input": "\\gram",
+      "expected": "\\text{g}"
+    },
+    {
+      "input": "\\meter",
+      "expected": "\\text{m}"
+    },
+    {
+      "input": "\\second",
+      "expected": "\\text{s}"
+    },
+    {
+      "input": "\\hour",
+      "expected": "\\text{h}"
+    },
+    {
+      "input": "\\ampere",
+      "expected": "\\text{A}"
+    },
+    {
+      "input": "\\kelvin",
+      "expected": "\\text{K}"
+    },
+    {
+      "input": "\\mol",
+      "expected": "\\text{mol}"
+    },
+    {
+      "input": "\\bel",
+      "expected": "\\text{B}"
+    },
+    {
+      "input": "\\dezibel",
+      "expected": "\\text{dB}"
+    },
+    {
+      "input": "\\decibel",
+      "expected": "\\text{dB}"
+    },
+    {
+      "input": "\\dB",
+      "expected": "\\text{dB}"
+    },
+    {
+      "input": "\\dBm",
+      "expected": "\\text{dBm}"
+    },
+    {
+      "input": "\\dBu",
+      "expected": "\\text{dBu}"
+    },
+    {
+      "input": "\\dBV",
+      "expected": "\\text{dB}\\text{V}"
+    },
+    {
+      "input": "\\dBuV",
+      "expected": "\\text{dB}\\text{μ}\\text{V}"
+    },
+    {
+      "input": "\\dBW",
+      "expected": "\\text{dBW}"
+    },
+    {
+      "input": "\\dBi",
+      "expected": "\\text{dBi}"
+    },
+    {
+      "input": "\\dBd",
+      "expected": "\\text{dBd}"
+    },
+    {
+      "input": "\\dBc",
+      "expected": "\\text{dBc}"
+    },
+    {
+      "input": "\\candela",
+      "expected": "\\text{cd}"
+    },
+    {
+      "input": "\\newton",
+      "expected": "\\text{N}"
+    },
+    {
+      "input": "\\hertz",
+      "expected": "\\text{Hz}"
+    },
+    {
+      "input": "\\pascal",
+      "expected": "\\text{Pa}"
+    },
+    {
+      "input": "\\volt",
+      "expected": "\\text{V}"
+    },
+    {
+      "input": "\\watt",
+      "expected": "\\text{W}"
+    },
+    {
+      "input": "\\joule",
+      "expected": "\\text{J}"
+    },
+    {
+      "input": "\\henry",
+      "expected": "\\text{H}"
+    },
+    {
+      "input": "\\farad",
+      "expected": "\\text{F}"
+    },
+    {
+      "input": "\\coulomb",
+      "expected": "\\text{C}"
+    },
+    {
+      "input": "\\ohm",
+      "expected": "\\Omega"
+    },
+    {
+      "input": "\\Ohm",
+      "expected": "\\Omega"
+    },
+    {
+      "input": "\\weber",
+      "expected": "\\text{Wb}"
+    },
+    {
+      "input": "\\tesla",
+      "expected": "\\text{T}"
+    },
+    {
+      "input": "\\bit",
+      "expected": "\\text{Bit}"
+    },
+    {
+      "input": "\\baud",
+      "expected": "\\text{Bd}"
+    },
+    {
+      "input": "\\sample",
+      "expected": "\\text{S}"
+    },
+    {
+      "input": "\\degreeCelsius",
+      "expected": "\\,\\degree\\text{C}"
+    },
+    {
+      "input": "\\liter",
+      "expected": "\\text{l}"
+    },
+    {
+      "input": "\\oszidiv",
+      "expected": "\\text{div}"
+    },
+    {
+      "input": "\\sps",
+      "expected": "\\text{sps}"
+    },
+    {
+      "input": "\\pps",
+      "expected": "\\text{pps}"
+    }
+  ]
+}

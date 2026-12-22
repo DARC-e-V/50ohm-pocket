@@ -1,3 +1,4 @@
+import 'package:fuenfzigohm/widgets/catalog_text.dart';
 import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
@@ -17,7 +18,6 @@ import 'package:fuenfzigohm/custom_libs/url_launcher.dart';
 import 'package:fuenfzigohm/custom_libs/video_index.dart';
 import 'package:fuenfzigohm/exam/exam_simulation.dart';
 import 'package:fuenfzigohm/screens/pdfViewer.dart';
-import 'package:fuenfzigohm/screens/question.dart';
 import 'package:fuenfzigohm/style/style.dart';
 
 class ExamSimulationPage extends StatefulWidget {
@@ -594,14 +594,7 @@ class ExamQuestionCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Text.rich(
-            TextSpan(
-              children: parseTextWithMath(
-                data['question']?.toString() ?? '',
-                Theme.of(context).textTheme.titleLarge ?? const TextStyle(),
-              ),
-            ),
-          ),
+          child: CatalogText(data['question']?.toString() ?? ''),
         ),
         if (data['picture_question'] != null) ...[
           const SizedBox(height: 16),
@@ -682,18 +675,11 @@ class _ExamAnswerTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (text != null && text.isNotEmpty)
-              Text.rich(
-                TextSpan(
-                  children: parseTextWithMath(
-                    text,
-                    Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: revealResult && (isCorrect || selected)
-                                  ? Colors.black87
-                                  : null,
-                            ) ??
-                        const TextStyle(),
-                  ),
-                ),
+              CatalogText(
+                text,
+                color: revealResult && (isCorrect || selected)
+                    ? Colors.black87
+                    : null,
               ),
             if (picture != null && picture.isNotEmpty)
               _ExamPicture(

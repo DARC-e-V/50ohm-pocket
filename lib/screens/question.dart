@@ -1,9 +1,10 @@
+import 'package:fuenfzigohm/rendering/catalog_markup.dart';
+import 'package:fuenfzigohm/widgets/catalog_text.dart';
+export 'package:fuenfzigohm/widgets/catalog_text.dart' show parseTextWithMath;
 import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/catalog/question_catalog.dart';
-import "package:html/parser.dart";
-import "package:html/dom.dart" as dom;
 import 'dart:math';
 
 import 'package:fuenfzigohm/constants.dart';
@@ -20,7 +21,6 @@ import 'package:fuenfzigohm/screens/calculator_page.dart';
 import 'package:fuenfzigohm/screens/chapterSelection.dart';
 import 'package:fuenfzigohm/style/style.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/semantics.dart';
 
@@ -407,16 +407,8 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                         left: std_padding,
                         right: std_padding),
                     child: Center(
-                      child: Text.rich(
-                        TextSpan(
-                            children: parseTextWithMath(
-                          "${json.questionname(_chapter, _subchapter, _questionIndex)}",
-                          TextStyle(
-                            fontWeight: FontWeight.w400,
-                            fontSize: 22,
-                          ),
-                        )),
-                        textAlign: TextAlign.left,
+                      child: CatalogText(
+                        "${json.questionname(_chapter, _subchapter, _questionIndex)}",
                       ),
                     ),
                   ),
@@ -682,17 +674,9 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                         }
                       },
                       secondary: _answerStatusIcon(i),
-                      title: Text.rich(
-                        TextSpan(
-                            children: parseTextWithMath(
-                          "${ShuffledAnswers[i]}",
-                          TextStyle(
-                            fontWeight: FontWeight.w400,
-                            fontSize: 22,
-                            color: _answerForegroundColor(i),
-                          ),
-                        )),
-                        textAlign: TextAlign.left,
+                      title: CatalogText(
+                        "${ShuffledAnswers[i]}",
+                        color: _answerForegroundColor(i),
                       )),
                 ),
               ]);
@@ -730,7 +714,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
     if (correct) {
       _overlay(false, "Richtig!");
     } else {
-      final hasMath = Answers[0].contains(RegExp(r'\$[^$]+\$'));
+      final hasMath = splitCatalogText(Answers[0]).any((part) => part.math);
       final announcement = (imageQuestion || hasMath)
           ? "Falsch."
           : "Falsch. Die richtige Antwort ist: ${_plainText(Answers[0])}";
@@ -739,7 +723,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
   }
 
   String _plainText(String raw) {
-    return parse(raw).body?.text ?? raw;
+    return catalogPlainText(raw);
   }
 
   _overlay(bool wrong, String announcement) {
@@ -880,111 +864,4 @@ orderlist(var elements, bool random) {
   else
     orderlist.shuffle();
   return orderlist;
-}
-
-List<InlineSpan> parseTextWithMath(String input, TextStyle Textstyle) {
-  List<InlineSpan> widgets = [];
-  List<String> parts = input.split('\$');
-
-  for (int i = 0; i < parts.length; i++) {
-    if (i % 2 == 0) {
-      if (parts[i].isNotEmpty) {
-        widgets.addAll(parseHtml(parts[i], Textstyle));
-      }
-    } else {
-      widgets.add(WidgetSpan(
-        child: Padding(
-          padding: const EdgeInsets.only(right: 6.0),
-          child: _BreakableMath(
-            expression: parts[i],
-            textStyle: Textstyle,
-          ),
-        ),
-        alignment: PlaceholderAlignment.middle,
-      ));
-    }
-  }
-
-  return widgets;
-}
-
-class _BreakableMath extends StatelessWidget {
-  final String expression;
-  final TextStyle textStyle;
-
-  const _BreakableMath({
-    required this.expression,
-    required this.textStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = Math.tex(
-      expression,
-      textStyle: textStyle,
-    ).texBreak().parts;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: parts.map((part) {
-            if (!constraints.hasBoundedWidth) return part;
-            return ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: part,
-              ),
-            );
-          }).toList(growable: false),
-        );
-      },
-    );
-  }
-}
-
-List<InlineSpan> parseHtml(String htmlString, TextStyle style) {
-  var document = parse(htmlString);
-  List<InlineSpan> spans = [];
-
-  for (var node in document.body!.nodes) {
-    if (node is dom.Text) {
-      if (node.text.isNotEmpty) {
-        spans.add(TextSpan(text: node.text, style: style));
-      }
-    } else if (node is dom.Element) {
-      TextStyle newStyle = style;
-      if (node.localName == 'b' || node.localName == 'strong') {
-        newStyle = style.copyWith(fontWeight: FontWeight.bold);
-      } else if (node.localName == 'i' || node.localName == 'em') {
-        newStyle = style.copyWith(fontStyle: FontStyle.italic);
-      } else if (node.localName == 'u' || node.localName == 'ins') {
-        newStyle = style.copyWith(decoration: TextDecoration.underline);
-      } else if (node.localName == 'br') {
-        spans.add(TextSpan(text: "\n", style: style));
-        continue;
-      }
-
-      if (node.hasChildNodes()) {
-        for (var child in node.nodes) {
-          if (child is dom.Text) {
-            spans.add(TextSpan(text: child.text, style: newStyle));
-          } else if (child is dom.Element) {
-            if (child.localName == 'br') {
-              spans.add(TextSpan(text: "\n", style: newStyle));
-            } else {
-              spans.add(TextSpan(text: child.text, style: newStyle));
-            }
-          }
-        }
-      } else {
-        if (node.text.isNotEmpty) {
-          spans.add(TextSpan(text: node.text, style: newStyle));
-        }
-      }
-    }
-  }
-  return spans;
 }
