@@ -115,6 +115,27 @@ class Json {
     }
   }
 
+  String? questionImageDescription(int chapter, int? subchapter, int question) {
+    return _questionAt(chapter, subchapter, question)['alt'] as String?;
+  }
+
+  String? answerImageDescription(
+      int chapter, int? subchapter, int question, String imageId) {
+    final data = _questionAt(chapter, subchapter, question);
+    for (final key in ['a', 'b', 'c', 'd']) {
+      if (data['picture_$key'] == imageId) return data['alt_$key'] as String?;
+    }
+    return null;
+  }
+
+  Map _questionAt(int chapter, int? subchapter, int question) {
+    final section = data!['sections'][chapter];
+    final questions = subchapter == null
+        ? section['questions']
+        : section['sections'][subchapter]['questions'];
+    return questions[question] as Map;
+  }
+
   questionid(var chapter, var subchapter, var question) {
     try {
       return this.data!["sections"][chapter]["sections"][subchapter]

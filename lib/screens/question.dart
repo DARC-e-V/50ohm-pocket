@@ -1,5 +1,6 @@
 import 'package:fuenfzigohm/rendering/catalog_markup.dart';
 import 'package:fuenfzigohm/widgets/catalog_text.dart';
+import 'package:fuenfzigohm/widgets/question_image_semantics.dart';
 export 'package:fuenfzigohm/widgets/catalog_text.dart' show parseTextWithMath;
 import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
@@ -409,15 +410,21 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                     child: Center(
                       child: CatalogText(
                         "${json.questionname(_chapter, _subchapter, _questionIndex)}",
+                        edition: _edition,
                       ),
                     ),
                   ),
                   json.questionimage(_chapter, _subchapter, _questionIndex) !=
                           null
-                      ? questionImage(
-                          context,
-                          json.questionimage(
-                              _chapter, _subchapter, _questionIndex)!)
+                      ? QuestionImageSemantics(
+                          description: json.questionImageDescription(
+                              _chapter, _subchapter, _questionIndex),
+                          child: questionImage(
+                            context,
+                            json.questionimage(
+                                _chapter, _subchapter, _questionIndex)!,
+                          ),
+                        )
                       : SizedBox(),
                   Divider(
                     height: std_padding * 2,
@@ -614,29 +621,28 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
             decoration: BoxDecoration(
               color: _answerBackgroundColor(i),
             ),
-            child: Semantics(
-              label: "Antwort ${i + 1} von 4",
-              selected: i == questionradio,
-              child: RadioListTile(
-                fillColor: MaterialStateColor.resolveWith((states) => main_col),
-                activeColor: main_col,
-                enableFeedback: true,
-                groupValue: questionradio,
-                value: i,
-                onChanged: (var value) {
-                  if (state == QuestionState.answering) {
-                    setState(() {
-                      questionradio = i;
-                    });
-                  }
-                },
-                secondary: _answerStatusIcon(i),
-                title: ExcludeSemantics(
-                  child: questionImage(
-                    context,
-                    ShuffledAnswers[i],
-                    useDarkForeground: _isFeedbackAnswer(i),
-                  ),
+            child: RadioListTile(
+              fillColor: MaterialStateColor.resolveWith((states) => main_col),
+              activeColor: main_col,
+              enableFeedback: true,
+              groupValue: questionradio,
+              value: i,
+              onChanged: (var value) {
+                if (state == QuestionState.answering) {
+                  setState(() {
+                    questionradio = i;
+                  });
+                }
+              },
+              secondary: _answerStatusIcon(i),
+              title: AnswerImageSemantics(
+                prefix: 'Antwort ${i + 1} von 4',
+                description: json.answerImageDescription(
+                    _chapter, _subchapter, _questionIndex, ShuffledAnswers[i]),
+                child: questionImage(
+                  context,
+                  ShuffledAnswers[i],
+                  useDarkForeground: _isFeedbackAnswer(i),
                 ),
               ),
             ),
@@ -676,6 +682,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                       secondary: _answerStatusIcon(i),
                       title: CatalogText(
                         "${ShuffledAnswers[i]}",
+                        edition: _edition,
                         color: _answerForegroundColor(i),
                       )),
                 ),

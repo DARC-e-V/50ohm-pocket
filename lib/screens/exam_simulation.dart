@@ -1,4 +1,5 @@
 import 'package:fuenfzigohm/widgets/catalog_text.dart';
+import 'package:fuenfzigohm/widgets/question_image_semantics.dart';
 import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
@@ -594,15 +595,19 @@ class ExamQuestionCard extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: CatalogText(data['question']?.toString() ?? ''),
+          child: CatalogText(data['question']?.toString() ?? '',
+              edition: question.question.edition),
         ),
         if (data['picture_question'] != null) ...[
           const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: _ExamPicture(
-              id: data['picture_question'].toString(),
-              edition: question.question.edition,
+            child: QuestionImageSemantics(
+              description: data['alt'] as String?,
+              child: _ExamPicture(
+                id: data['picture_question'].toString(),
+                edition: question.question.edition,
+              ),
             ),
           ),
         ],
@@ -677,15 +682,19 @@ class _ExamAnswerTile extends StatelessWidget {
             if (text != null && text.isNotEmpty)
               CatalogText(
                 text,
+                edition: edition,
                 color: revealResult && (isCorrect || selected)
                     ? Colors.black87
                     : null,
               ),
             if (picture != null && picture.isNotEmpty)
-              _ExamPicture(
-                id: picture,
-                edition: edition,
-                useDarkForeground: revealResult && (isCorrect || selected),
+              AnswerImageSemantics(
+                description: data['alt_$key'] as String?,
+                child: _ExamPicture(
+                  id: picture,
+                  edition: edition,
+                  useDarkForeground: revealResult && (isCorrect || selected),
+                ),
               ),
           ],
         ),

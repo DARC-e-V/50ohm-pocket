@@ -38,6 +38,15 @@ Punktzahl aber nicht.
 Dieses Modell erlaubt später andere Lernalgorithmen, Statistiken und das
 Zusammenführen mehrerer Geräte, ohne die Rohhistorie zu verlieren.
 
+Die Lernübersicht fasst Prozentwert und die drei Fragenzahlen in einer
+Screenreader-Ansage zusammen; der Info-Button bleibt getrennt erreichbar.
+Kapitelköpfe sind Überschriften der Ebene 2 unter der Kursüberschrift
+(Ebene 1). Bei aktiver barrierefreier Navigation werden auch weiter unten
+liegende Kapitel vorgehalten und bei Fokus sichtbar gescrollt.
+Abschnittszeilen sagen Name, Fragenzahl und den gewichteten Fortschritt
+als Prozentwert an. Sie bilden jeweils eine einzige zugängliche Schaltfläche
+zum Öffnen des Abschnitts.
+
 ## Wechsel zwischen Fragenkatalogen
 
 Auflage 3 und 4 teilen den Lernstand anhand der Fragenummer. Ein Wechsel

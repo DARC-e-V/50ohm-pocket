@@ -93,6 +93,19 @@ Die Alternativtexte stehen ausschließlich in `alt` und `alt_a` bis `alt_d`
 im Fragen-JSON. Die zusätzliche `Alternativtexte.json` aus dem Archiv wird
 nicht importiert oder mit der App ausgeliefert.
 
+Fragebilder geben ihren offiziellen `alt`-Text als separates Bild-Fokusziel
+an VoiceOver und TalkBack weiter. Das gilt im Training, in der
+Prüfungssimulation und bei der Nachbesprechung. Die internen SVG-/PNG-Knoten
+werden dabei ausgeblendet, damit die Beschreibung nur einmal vorgelesen wird.
+Antwortbilder verwenden entsprechend `alt_a` bis `alt_d`. Die Beschreibung
+ist Teil der jeweiligen Auswahltaste, zusammen mit deren Auswahlzustand;
+sie erzeugt kein zweites Fokusziel. Im Training wird sie anhand der Bild-ID,
+in Prüfungen anhand des ursprünglichen Antwortindex zugeordnet, sodass sie
+auch nach dem Mischen beim richtigen Bild bleibt. Fehlende Beschreibungen
+werden als „Antwortbild. Keine Bildbeschreibung verfügbar.“ angesagt.
+Auflage 3 enthält keine Beschreibungen; bei fehlendem oder leerem `alt` wird
+„Abbildung zur Frage. Keine Bildbeschreibung verfügbar.“ angesagt.
+
 Die Metadaten im Original-JSON nennen abweichend den 24. Dezember 2026 als
 Gültigkeitsbeginn. `source.json` hält separat die Bezeichnung „4. Auflage,
 Dezember 2026“ und den 1. April 2027 aus dem offiziellen PDF-Vorwort fest.
@@ -134,6 +147,41 @@ teilbares Formelstück meldet seine entsprechend skalierte Grundlinie.
 (standardmäßig 16 statt bisher 22), passend zur normalen Schrift in
 Lesezeichen und Einstellungen. Das gilt auch in der Prüfungssimulation.
 Die Schriftgrößeneinstellung skaliert diesen Grundwert proportional.
+
+Nur in Auflage 4 ergänzt `catalog_quantity_speech.dart` deutsche Vorlesetexte
+für Zahlen, Mengen, Einheiten und Bereiche. Beispielsweise wird
+`\qty{146}{\mega\hertz}` als „146 Megahertz“ und ein Frequenzbereich mit
+„bis“ vorgelesen. Dezimalstellen werden einzeln ausgesprochen, damit auch
+führende und nachgestellte Nullen erhalten bleiben. SI-Präfixe, Einheitenprodukte
+und „pro“-Einheiten werden vor der visuellen Makro-Auflösung ausgewertet.
+Wissenschaftliche Zahlenschreibweise wird als „mal 10 hoch …“ gelesen.
+
+`CatalogText` verwendet die Quellauflage der geöffneten Frage oder Prüfung,
+auch wenn die globale Einstellung davon abweicht. Auflage 3 verwendet weiter
+ihre bisherige Screenreader-Ausgabe. Die sichtbaren Texte und ihr Layout ändern
+sich durch die Vorlesefassung nicht. Vollständig erkannte Fragen und Antworten
+erhalten eine zusammenhängende Ansage; bei gemischten Ausdrücken werden nur
+erkannte Teilstücke ergänzt. `catalog_math_speech.dart` liest Gleichungen,
+Brüche, Wurzeln, Potenzen, Indizes, Vergleiche, Beträge, Funktionen und Produkte
+anhand derselben mathematischen Knoten wie der Renderer:
+`R = \dfrac{I}{U}` wird „R gleich I geteilt durch U“, `R = U \cdot I` wird
+„R gleich U mal I“. Zusammengesetzte Bruchteile erhalten gesprochene Klammern,
+damit ihre Zuordnung eindeutig bleibt. „Ende der Wurzel“ schließt den Radikanden
+auch dann eindeutig ab, wenn anschließend eine Division oder Multiplikation
+folgt. Griechische Zeichen erhalten ausgeschriebene Namen wie „Lambda“ und „Pi“;
+Indizes bleiben als „Index …“ erhalten. Eingebettete Einheiten werden vor der
+visuellen Makro-Auflösung ausgeschrieben, einschließlich der fünf expliziten
+`parse-numbers = false`-Mengen. Mehrstellige Basen wie `10^2` bleiben eine Zahl.
+Quizantworten werden weder ausgewertet noch fachlich korrigiert.
+Die Vorlesefassung trägt ein deutsches Sprachattribut (`de-DE`). Diese Regeln
+gelten ausschließlich für Auflage 4. Neue, unbekannte Notation wird nicht geraten.
+Die Tests erfassen alle 3.753 Formelstellen der Auflage 4 sowie die 3.299
+regulären Zahlen-/Einheiten-Makros. Handgeprüfte Beispiele sichern insbesondere
+verschachtelte Brüche, die Wurzelgrenzen und den Nenner `2 · π` aus AK103 ab.
+Widgettests prüfen zusätzlich die Auswahlschalter, Training und Prüfung samt
+Ergebnisansicht, die Quellauflage, das Sprachattribut und identische
+Render-Geometrie. Die tatsächliche VoiceOver-Aussprache muss im Simulator oder
+auf einem Gerät geprüft werden.
 
 Die Tests vergleichen Zahlen und Makro-Syntaxbäume mit unabhängig durch das
 originale 50ohm-JavaScript erzeugten Referenzwerten in

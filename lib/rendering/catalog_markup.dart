@@ -1,3 +1,5 @@
+import 'package:html/parser.dart';
+
 /// A formula is kept separate so HTML parsing cannot consume TeX's < or >.
 class CatalogTextPart {
   final String text;
@@ -80,3 +82,22 @@ String catalogTextHtml(String text) => text.replaceAllMapped(
         };
       },
     );
+
+/// Join a whole spoken question/answer only if every math segment is supported.
+String? catalogTextSpeech(String input, String? Function(String) describeMath) {
+  final spoken = StringBuffer();
+  var hasMath = false;
+  for (final part in splitCatalogText(input)) {
+    if (part.math) {
+      final label = describeMath(part.text);
+      if (label == null) return null;
+      spoken.write(label);
+      hasMath = true;
+    } else {
+      spoken.write(parseFragment(catalogTextHtml(part.text)).text ?? '');
+    }
+  }
+  return hasMath
+      ? spoken.toString().replaceAll(RegExp(r'\s+'), ' ').trim()
+      : null;
+}

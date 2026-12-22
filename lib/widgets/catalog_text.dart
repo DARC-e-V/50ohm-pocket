@@ -1,33 +1,46 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart';
 
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/rendering/catalog_latex.dart';
 import 'package:fuenfzigohm/rendering/catalog_markup.dart';
+import 'package:fuenfzigohm/rendering/catalog_math_speech.dart';
 
 /// Normal body text, shared by training and exam questions and answers.
 class CatalogText extends StatelessWidget {
   final String data;
   final Color? color;
+  final CatalogEdition? edition;
 
-  const CatalogText(this.data, {super.key, this.color});
+  const CatalogText(this.data, {super.key, this.color, this.edition});
 
   @override
   Widget build(BuildContext context) {
     final style =
         (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
             .copyWith(color: color);
-    return Text.rich(
-      TextSpan(children: parseTextWithMath(data, style)),
+    final speakMath =
+        (edition ?? CatalogScope.editionOf(context)) == CatalogEdition.fourth;
+    final speech = speakMath ? catalogMathTextSpeech(data) : null;
+    final text = Text.rich(
+      TextSpan(
+          children: parseTextWithMath(data, style,
+              speakMath: speakMath && speech == null)),
       style: style,
       textAlign: TextAlign.left,
     );
+    return speech == null ? text : _spokenMath(speech, text);
   }
 }
 
-List<InlineSpan> parseTextWithMath(String input, TextStyle style) {
+List<InlineSpan> parseTextWithMath(String input, TextStyle style,
+    {bool speakMath = false}) {
   final formulas = <CatalogTextPart>[];
   final html = StringBuffer();
   for (final part in splitCatalogText(input)) {
@@ -39,14 +52,16 @@ List<InlineSpan> parseTextWithMath(String input, TextStyle style) {
       html.write(catalogTextHtml(part.text));
     }
   }
-  return _spans(parseFragment(html.toString()).nodes, style, formulas);
+  return _spans(parseFragment(html.toString()).nodes, style, formulas,
+      speakMath: speakMath);
 }
 
 String catalogPlainText(String input) =>
     parseFragment(catalogTextHtml(input)).text ?? input;
 
 List<InlineSpan> _spans(
-    List<dom.Node> nodes, TextStyle style, List<CatalogTextPart> formulas) {
+    List<dom.Node> nodes, TextStyle style, List<CatalogTextPart> formulas,
+    {bool speakMath = false}) {
   final result = <InlineSpan>[];
   for (final node in nodes) {
     if (node is dom.Text) {
@@ -58,14 +73,19 @@ List<InlineSpan> _spans(
         final index = int.tryParse(node.attributes['data-index'] ?? '');
         if (index == null || index < 0 || index >= formulas.length) continue;
         final formula = formulas[index];
+        Widget child = _BreakableMath(
+            expression: formula.text,
+            display: formula.display,
+            textStyle: style);
+        final speech = speakMath ? catalogMathSpeech(formula.text) : null;
+        if (speech != null) {
+          child = _spokenMath(speech, child);
+        }
         result.add(WidgetSpan(
           style: style,
           alignment: PlaceholderAlignment.baseline,
           baseline: TextBaseline.alphabetic,
-          child: _BreakableMath(
-              expression: formula.text,
-              display: formula.display,
-              textStyle: style),
+          child: child,
         ));
       } else if (node.localName == 'br') {
         result.add(TextSpan(text: '\n', style: style));
@@ -80,12 +100,24 @@ List<InlineSpan> _spans(
             ])),
           _ => style,
         };
-        result.addAll(_spans(node.nodes, nextStyle, formulas));
+        result.addAll(
+            _spans(node.nodes, nextStyle, formulas, speakMath: speakMath));
       }
     }
   }
   return result;
 }
+
+Widget _spokenMath(String speech, Widget child) => Semantics(
+      attributedLabel: AttributedString(speech, attributes: [
+        ui.LocaleStringAttribute(
+          range: ui.TextRange(start: 0, end: speech.length),
+          locale: const ui.Locale('de', 'DE'),
+        ),
+      ]),
+      excludeSemantics: true,
+      child: child,
+    );
 
 class _BreakableMath extends StatelessWidget {
   final String expression;

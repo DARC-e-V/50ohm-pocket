@@ -1,3 +1,4 @@
+import 'package:fuenfzigohm/widgets/chapter_heading.dart';
 import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
@@ -335,7 +336,7 @@ class _LearningmoduleState extends State<Learningmodule> {
       constraints: BoxConstraints(maxWidth: 800, minWidth: 0),
       child: Padding(
           padding: EdgeInsets.only(left: 5, right: 5),
-          child: ListView.builder(
+          child: AccessibleChapterList(
               itemCount: lessonListItemCount(json.mainchaptersize()),
               itemBuilder: (context, i) {
                 if (i == 0) {
@@ -344,13 +345,16 @@ class _LearningmoduleState extends State<Learningmodule> {
                           top: 8, right: std_padding, left: std_padding),
                       child: Column(
                         children: [
-                          Text(
-                            "${json.main_chapter_name()}",
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 35,
-                            ),
-                          ),
+                          Semantics(
+                              header: true,
+                              headingLevel: 1,
+                              child: Text(
+                                "${json.main_chapter_name()}",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 35,
+                                ),
+                              )),
                           Text(CatalogScope.editionOf(context).label),
                           if (swipeHint != null) ...[
                             SizedBox(height: 6),
@@ -381,7 +385,7 @@ class _LearningmoduleState extends State<Learningmodule> {
     int totalQuestions = json.getTotalQuestionCount(currentmainchapter);
 
     return SizedBox(
-      width: 100,
+      width: double.infinity,
       child: Container(
           margin: EdgeInsets.only(top: std_padding),
           decoration: BoxDecoration(
@@ -396,63 +400,11 @@ class _LearningmoduleState extends State<Learningmodule> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: [
-                  ExcludeSemantics(
-                      child: TextButton(
-                    onPressed: () {},
-                    style: TextButton.styleFrom(
-                      minimumSize: Size.fromHeight(100),
-                      backgroundColor: main_col.withOpacity(0.7),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(5),
-                        topRight: Radius.circular(5),
-                      )),
-                    ),
-                    // onPressed: () async {
-                    //   Navigator.of(context).push(
-                    //     MaterialPageRoute(builder: (BuildContext context) => Question(context, orderlist(json.chaptersize(currentmainchapter), true), currentmainchapter)),
-                    //   ).then((value){
-                    //     if(value ?? false){
-                    //       setState(() {});
-                    //     }
-                    //   });
-                    // },
-                    child: Padding(
-                      padding: const EdgeInsets.all(8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            json.chapter_names(currentmainchapter),
-                            style: Theme.of(context).textTheme.headlineSmall,
-                            textAlign: TextAlign.center,
-                          ),
-                          if (totalQuestions > 0) ...[
-                            SizedBox(height: 8),
-                            Container(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.25),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Text(
-                                '$totalQuestions ${totalQuestions == 1 ? 'Frage' : 'Fragen'}',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  )),
-                  SizedBox(
-                    height: 8,
+                  ChapterHeading(
+                    title: json.chapter_names(currentmainchapter),
+                    questionCount: totalQuestions,
                   ),
+                  const SizedBox(height: 8),
                   chapterLesson(currentmainchapter, json),
                 ],
               ))),
@@ -470,84 +422,86 @@ class _LearningmoduleState extends State<Learningmodule> {
             ? json.chapterQuestionCount(chapter)
             : json.subchaptersize(chapter, subchapter);
 
-        return Card(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(5),
-                bottomRight: Radius.circular(5)),
-          ),
-          margin: EdgeInsets.only(top: 10),
-          child: Column(
-            children: [
-              ExcludeSemantics(
-                child: LinearProgressIndicator(
-                  value: DatabaseWidget.of(context)
-                      .learningStateRepository
-                      .progressForQuestions(
-                        json.getQuestionIds(
-                          chapter,
-                          hasDirectQuestions ? null : subchapter,
-                        ),
-                      ),
-                  color: main_col,
-                ),
+        final title = lessonRowTitle(json, chapter, subchapter);
+        final progress = DatabaseWidget.of(context)
+            .learningStateRepository
+            .progressForQuestions(json.getQuestionIds(
+                chapter, hasDirectQuestions ? null : subchapter));
+        void openLesson() {
+          Navigator.of(context)
+              .push(MaterialPageRoute(
+            builder: (_) => Question(
+                context, hasDirectQuestions ? [] : [subchapter], chapter),
+          ))
+              .then((value) {
+            if (value == true && mounted) setState(() {});
+          });
+        }
+
+        return Semantics(
+            container: true,
+            button: true,
+            excludeSemantics: true,
+            label: 'Abschnitt: $title mit insgesamt $questionCount '
+                '${questionCount == 1 ? 'Frage' : 'Fragen'}. '
+                'Es wurde bereits zu ${(progress * 100).toStringAsFixed(0)}% abgeschlossen.',
+            onTap: openLesson,
+            child: Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(5),
+                    bottomRight: Radius.circular(5)),
               ),
-              ListTile(
-                contentPadding: EdgeInsetsDirectional.only(start: 16, end: 8),
-                onTap: () async {
-                  Navigator.of(context)
-                      .push(
-                    MaterialPageRoute(
-                      builder: (BuildContext materialcontext) => Question(
-                        context,
-                        hasDirectQuestions ? [] : [subchapter],
-                        chapter,
+              margin: EdgeInsets.only(top: 10),
+              child: Column(
+                children: [
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      color: main_col,
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding:
+                        EdgeInsetsDirectional.only(start: 16, end: 8),
+                    onTap: openLesson,
+                    leading: ExcludeSemantics(
+                        child: Icon(
+                            starticon(json.chaptericon(chapter, subchapter)))),
+                    title: Text(
+                      title,
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
+                    trailing: Semantics(
+                      label: "$questionCount Fragen",
+                      child: ExcludeSemantics(
+                        child: Container(
+                          width: 40,
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          decoration: BoxDecoration(
+                            color: main_col.withOpacity(0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: main_col.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            '$questionCount',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: main_col,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   )
-                      .then((value) {
-                    if (value ?? false) {
-                      setState(() {});
-                    }
-                  });
-                },
-                leading: ExcludeSemantics(
-                    child:
-                        Icon(starticon(json.chaptericon(chapter, subchapter)))),
-                title: Text(
-                  lessonRowTitle(json, chapter, subchapter),
-                  style: TextStyle(fontWeight: FontWeight.w500),
-                ),
-                trailing: Semantics(
-                  label: "$questionCount Fragen",
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 40,
-                      padding: EdgeInsets.symmetric(vertical: 6),
-                      decoration: BoxDecoration(
-                        color: main_col.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: main_col.withOpacity(0.3),
-                          width: 1,
-                        ),
-                      ),
-                      child: Text(
-                        '$questionCount',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: main_col,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            ],
-          ),
-        );
+                ],
+              ),
+            ));
       });
 
   getUserClass(BuildContext context) {
