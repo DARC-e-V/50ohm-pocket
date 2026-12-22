@@ -80,7 +80,7 @@ void main() {
 
   Future<void> changeEdition(WidgetTester tester, int number) async {
     await menu(tester, 'Einstellungen');
-    await tester.tap(find.text('Fragenkatalog'));
+    await tester.tap(find.text('Fragenkatalog').first);
     await settle(tester);
     await tester.ensureVisible(find.byKey(ValueKey('catalog-$number')));
     await tester.tap(find.byKey(ValueKey('catalog-$number')));
@@ -371,7 +371,7 @@ void main() {
     await settle(tester);
     expect(find.text('4. Auflage'), findsWidgets);
     await menu(tester, 'Einstellungen');
-    await tester.tap(find.text('Fragenkatalog'));
+    await tester.tap(find.text('Fragenkatalog').first);
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('catalog-3')));
     await tester.pump();
