@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:provider/provider.dart';
-import 'package:smart_calculator/smart_calculator.dart';
-import 'package:smart_calculator/src/models/calculator_provider.dart';
+import 'package:fuenfzigohm/calculator/scientific_calculator_provider.dart';
 
 const _piInput = '3.141592653589793';
 const _eInput = '2.718281828459045';
@@ -21,17 +20,16 @@ class CalculatorPage extends StatelessWidget {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Taschenrechner'),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: ChangeNotifierProvider(
-            create: (_) => CalculatorProvider(
-              allowedModes: const [CalculatorMode.scientific],
-            ),
+    return ChangeNotifierProvider(
+      create: (_) => ScientificCalculatorProvider(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Taschenrechner'),
+          actions: const [_AngleModeSwitch()],
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
             child: Theme(
               data: calculatorTheme,
               child: const Column(
@@ -54,6 +52,31 @@ class CalculatorPage extends StatelessWidget {
   }
 }
 
+class _AngleModeSwitch extends StatelessWidget {
+  const _AngleModeSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ScientificCalculatorProvider>();
+    final degrees = provider.angleMode == AngleMode.degrees;
+    final hint = 'Zu ${degrees ? 'Bogenmaß' : 'Grad'} wechseln';
+    return Tooltip(
+      message: hint,
+      excludeFromSemantics: true,
+      child: TextButton(
+        key: const ValueKey('calculator-angle-mode'),
+        onPressed: provider.toggleAngleMode,
+        child: Semantics(
+          label: 'Winkelmaß',
+          value: degrees ? 'Grad' : 'Bogenmaß',
+          hint: hint,
+          child: ExcludeSemantics(child: Text(degrees ? 'DEG' : 'RAD')),
+        ),
+      ),
+    );
+  }
+}
+
 class _CalculatorDisplay extends StatelessWidget {
   const _CalculatorDisplay();
 
@@ -62,7 +85,7 @@ class _CalculatorDisplay extends StatelessWidget {
     return Container(
       alignment: Alignment.bottomRight,
       padding: const EdgeInsets.all(16),
-      child: Consumer<CalculatorProvider>(
+      child: Consumer<ScientificCalculatorProvider>(
         builder: (context, provider, _) => FittedBox(
           alignment: Alignment.centerRight,
           fit: BoxFit.scaleDown,
@@ -91,7 +114,7 @@ class _ScientificCalculatorKeypad extends StatelessWidget {
     ['.', '0', 'C', '='],
   ];
 
-  static void _backspace(CalculatorProvider provider) {
+  static void _backspace(ScientificCalculatorProvider provider) {
     final output = provider.output;
     var remaining = '';
     if (output != 'Error' && output != '0') {
@@ -112,7 +135,7 @@ class _ScientificCalculatorKeypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<CalculatorProvider>();
+    final provider = context.read<ScientificCalculatorProvider>();
     return Column(
       children: [
         for (final row in rows)

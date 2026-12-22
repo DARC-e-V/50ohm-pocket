@@ -50,6 +50,7 @@ dependencies:
   uuid: ^4.5.1
   provider: ^6.1.5
   smart_calculator: ^1.0.0
+  math_expressions: ^3.2.0
 
 dependency_overrides:
   intl: ^0.20.2

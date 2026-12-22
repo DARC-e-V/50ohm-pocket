@@ -195,7 +195,8 @@ const dependencies = <Package>[
   _equatable,
   _uuid,
   _provider,
-  _smart_calculator
+  _smart_calculator,
+  _math_expressions
 ];
 
 /// Direct `dev_dependencies`.
@@ -39649,7 +39650,7 @@ const _fuenfzigohm = Package(
     spdxIdentifiers: [],
     isMarkdown: false,
     isSdk: false,
-    dependencies: [PackageRef('flutter'), PackageRef('flutter_localizations'), PackageRef('cupertino_icons'), PackageRef('json_annotation'), PackageRef('hive_ce'), PackageRef('hive_ce_flutter'), PackageRef('fl_chart'), PackageRef('settings_ui'), PackageRef('pdfx'), PackageRef('flutter_svg'), PackageRef('url_launcher'), PackageRef('flutter_math_fork'), PackageRef('package_info_plus'), PackageRef('share_plus'), PackageRef('html'), PackageRef('flutter_bloc'), PackageRef('equatable'), PackageRef('uuid'), PackageRef('provider'), PackageRef('smart_calculator')],
+    dependencies: [PackageRef('flutter'), PackageRef('flutter_localizations'), PackageRef('cupertino_icons'), PackageRef('json_annotation'), PackageRef('hive_ce'), PackageRef('hive_ce_flutter'), PackageRef('fl_chart'), PackageRef('settings_ui'), PackageRef('pdfx'), PackageRef('flutter_svg'), PackageRef('url_launcher'), PackageRef('flutter_math_fork'), PackageRef('package_info_plus'), PackageRef('share_plus'), PackageRef('html'), PackageRef('flutter_bloc'), PackageRef('equatable'), PackageRef('uuid'), PackageRef('provider'), PackageRef('smart_calculator'), PackageRef('math_expressions')],
     devDependencies: [PackageRef('hive_ce_generator'), PackageRef('dart_pubspec_licenses'), PackageRef('build_runner'), PackageRef('flutter_launcher_icons'), PackageRef('flutter_test'), PackageRef('bloc_test'), PackageRef('mocktail')],
   );
 
