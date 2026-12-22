@@ -7,6 +7,7 @@ import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/catalog/question_catalog.dart';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:fuenfzigohm/constants.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
@@ -48,6 +49,7 @@ class QuestionActionsMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const learningMaterialSpeech = '50 Ohm Lernmaterial';
     return PopupMenuButton<QuestionMenuAction>(
       tooltip: "Weitere Funktionen",
       onSelected: onSelected,
@@ -61,11 +63,22 @@ class QuestionActionsMenu extends StatelessWidget {
             ),
           ),
         if (showLearningMaterial)
-          const PopupMenuItem(
+          PopupMenuItem(
             value: QuestionMenuAction.learningMaterial,
-            child: ListTile(
-              leading: Icon(Icons.menu_book),
-              title: Text("50Ω-Lernmaterial"),
+            child: Semantics(
+              attributedLabel:
+                  AttributedString(learningMaterialSpeech, attributes: [
+                ui.LocaleStringAttribute(
+                  range: ui.TextRange(
+                      start: 0, end: learningMaterialSpeech.length),
+                  locale: const Locale('de', 'DE'),
+                ),
+              ]),
+              excludeSemantics: true,
+              child: const ListTile(
+                leading: Icon(Icons.menu_book),
+                title: Text("50Ω-Lernmaterial"),
+              ),
             ),
           ),
         const PopupMenuItem(

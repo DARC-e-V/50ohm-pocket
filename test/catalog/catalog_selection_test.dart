@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
+import 'package:settings_ui/settings_ui.dart';
 import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'package:fuenfzigohm/custom_libs/solution_index.dart';
@@ -88,6 +90,80 @@ void main() {
     await settle(tester);
     expect(find.text('$number. Auflage'), findsWidgets);
     expect(tester.takeException(), isNull);
+  }
+
+  test(
+      'PDF mode defaults off and persists in both directions without changing other settings',
+      () async {
+    final otherSettings = {
+      'Klasse': [1, 2],
+      'catalogEdition': 4,
+      'courseOrdering': false
+    };
+    var box = await Hive.openBox('persisted-pdf-settings');
+    await box.putAll(otherSettings);
+    expect(SettingService(settings_database: box).screenReaderPdf, isFalse);
+    for (final enabled in [true, false]) {
+      await SettingRepository(service: SettingService(settings_database: box))
+          .setScreenReaderPdf(enabled);
+      await box.close();
+      box = await Hive.openBox('persisted-pdf-settings');
+      expect(SettingService(settings_database: box).screenReaderPdf, enabled);
+      for (final entry in otherSettings.entries)
+        expect(box.get(entry.key), entry.value);
+    }
+    await box.close();
+  });
+
+  for (final (platform, title) in [
+    (TargetPlatform.iOS, 'VoiceOver-PDF-Modus'),
+    (TargetPlatform.android, 'TalkBack-PDF-Modus'),
+  ]) {
+    testWidgets(
+        '$title can be toggled before the danger zone and restored on restart',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      try {
+        await settings.put('Klasse', [1]);
+        await settings.put('welcomePage', true);
+        await tester.pumpWidget(app());
+        await settle(tester);
+        await menu(tester, 'Einstellungen');
+        final toggle = find.byKey(const ValueKey('screen-reader-pdf'));
+        await tester.scrollUntilVisible(find.text('Danger Zone'), 250,
+            scrollable: find.byType(Scrollable).first);
+        await settle(tester);
+        expect(find.text(title), findsOneWidget);
+        expect(tester.widget<SettingsTile>(toggle).initialValue, isFalse);
+        expect(tester.getTopLeft(toggle).dy,
+            lessThan(tester.getTopLeft(find.text('Danger Zone')).dy));
+        for (final enabled in [true, false, true]) {
+          final node = tester.getSemantics(
+              find.bySemanticsLabel(RegExp(RegExp.escape(title))));
+          final data = node.getSemanticsData();
+          expect(data.hasFlag(ui.SemanticsFlag.hasToggledState), isTrue);
+          expect(data.hasFlag(ui.SemanticsFlag.isToggled), !enabled);
+          expect(data.hasAction(ui.SemanticsAction.tap), isTrue);
+          tester.binding.pipelineOwner.semanticsOwner!
+              .performAction(node.id, ui.SemanticsAction.tap);
+          await settle(tester);
+          expect(settings.get(SettingService.SETTINGS_SCREEN_READER_PDF_KEY),
+              enabled);
+          expect(tester.widget<SettingsTile>(toggle).initialValue, enabled);
+        }
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(app());
+        await settle(tester);
+        await menu(tester, 'Einstellungen');
+        await tester.scrollUntilVisible(toggle, 250,
+            scrollable: find.byType(Scrollable).first);
+        await settle(tester);
+        expect(tester.widget<SettingsTile>(toggle).initialValue, isTrue);
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
+      }
+    }, variant: TargetPlatformVariant.only(platform));
   }
 
   test(

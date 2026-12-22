@@ -2,6 +2,9 @@ import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:fuenfzigohm/learning_state/reset_learning_state.dart';
 import 'package:fuenfzigohm/main.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:fuenfzigohm/repository/setting_repository.dart';
 import 'package:settings_ui/settings_ui.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/screens/catalog_settings.dart';
@@ -12,6 +15,22 @@ class Settingspage extends StatefulWidget {
 }
 
 class _settingsstate extends State<Settingspage> {
+  bool _savingPdfMode = false;
+
+  Future<void> _setPdfMode(bool enabled) async {
+    setState(() => _savingPdfMode = true);
+    try {
+      await context.read<SettingRepository>().setScreenReaderPdf(enabled);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Die PDF-Einstellung konnte nicht gespeichert werden.'),
+        ));
+    } finally {
+      if (mounted) setState(() => _savingPdfMode = false);
+    }
+  }
+
   final List<MapEntry<String, double>> _fontScaleOptions = const [
     MapEntry("Sehr klein", 0.8),
     MapEntry("Klein", 0.9),
@@ -228,6 +247,9 @@ class _settingsstate extends State<Settingspage> {
         DatabaseWidget.of(context).settings_database.get("courseOrdering") ??
             true;
     final appSettings = AppSettingsScope.of(context);
+    final pdfMode = context.read<SettingRepository>().screenReaderPdf;
+    final isIOS = defaultTargetPlatform == TargetPlatform.iOS;
+    final screenReaderName = isIOS ? 'VoiceOver' : 'TalkBack';
 
     return Scaffold(
       appBar: AppBar(
@@ -306,6 +328,31 @@ class _settingsstate extends State<Settingspage> {
               ),
             ],
           ),
+          if (!kIsWeb &&
+              (isIOS || defaultTargetPlatform == TargetPlatform.android))
+            SettingsSection(
+              margin: const EdgeInsetsDirectional.all(8.0),
+              title: const Text('PDFs'),
+              tiles: [
+                CustomSettingsTile(
+                  child: MergeSemantics(
+                    child: SettingsTile.switchTile(
+                      key: const ValueKey('screen-reader-pdf'),
+                      title: Text('$screenReaderName-PDF-Modus'),
+                      description: Text(
+                        'Aktivieren, um die Hilfsmittel mit $screenReaderName zu lesen. '
+                        'Ausgeschaltet kannst du wie gewohnt durch die PDF-Datei scrollen.',
+                      ),
+                      initialValue: pdfMode,
+                      enabled: !_savingPdfMode,
+                      onToggle: _savingPdfMode ? null : _setPdfMode,
+                      onPressed:
+                          _savingPdfMode ? null : (_) => _setPdfMode(!pdfMode),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           SettingsSection(
             margin: EdgeInsetsDirectional.all(8.0),
             title: Text(

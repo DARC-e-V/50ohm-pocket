@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -317,36 +318,50 @@ void main() {
   });
 
   testWidgets('question actions use a compact overflow menu', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(375, 812));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.binding.setSurfaceSize(const Size(375, 812));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          appBar: AppBar(
-            title: const Text('BA101'),
-            actions: [
-              QuestionActionsMenu(
-                hasVideo: true,
-                showLearningMaterial: true,
-                onSelected: (_) {},
-              ),
-            ],
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              title: const Text('BA101'),
+              actions: [
+                QuestionActionsMenu(
+                  hasVideo: true,
+                  showLearningMaterial: true,
+                  onSelected: (_) {},
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
+      );
 
-    expect(find.byTooltip('Weitere Funktionen'), findsOneWidget);
-    expect(find.text('Lernvideo von DL2YMR'), findsNothing);
+      expect(find.byTooltip('Weitere Funktionen'), findsOneWidget);
+      expect(find.text('Lernvideo von DL2YMR'), findsNothing);
 
-    await tester.tap(find.byTooltip('Weitere Funktionen'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Weitere Funktionen'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Lernvideo von DL2YMR'), findsOneWidget);
-    expect(find.text('50Ω-Lernmaterial'), findsOneWidget);
-    expect(find.text('Taschenrechner'), findsOneWidget);
-    expect(find.text('Hilfsmittel'), findsOneWidget);
+      expect(find.text('Lernvideo von DL2YMR'), findsOneWidget);
+      expect(find.text('50Ω-Lernmaterial'), findsOneWidget);
+      final learningMaterial = find.bySemanticsLabel('50 Ohm Lernmaterial');
+      expect(learningMaterial, findsOneWidget);
+      final label = tester
+          .getSemantics(learningMaterial)
+          .getSemanticsData()
+          .attributedLabel;
+      expect(
+          label.attributes.whereType<ui.LocaleStringAttribute>().single.locale,
+          const Locale('de', 'DE'));
+      expect(find.text('Taschenrechner'), findsOneWidget);
+      expect(find.text('Hilfsmittel'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   test('question search finds questions by number only', () async {

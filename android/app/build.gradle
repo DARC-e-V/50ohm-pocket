@@ -31,6 +31,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace "de.darc.fuenfizigohm"
     compileSdkVersion 36
+    compileSdkExtension 19
     ndkVersion "28.2.13676358"
 
     compileOptions {
@@ -76,4 +77,7 @@ flutter {
     source '../..'
 }
 
-dependencies {}
+dependencies {
+    implementation "androidx.pdf:pdf-viewer:1.0.0-beta01"
+    implementation "androidx.pdf:pdf-document-service:1.0.0-beta01"
+}

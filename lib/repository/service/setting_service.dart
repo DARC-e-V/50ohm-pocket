@@ -5,6 +5,7 @@ class SettingService {
   static const String SETTINGS_WELCOME_PAGE_KEY = 'welcomePage';
   static const String SETTINGS_CLASS_KEY = 'Klasse';
   static const String SETTINGS_COURSE_ORDER_KEY = 'courseOrdering';
+  static const String SETTINGS_SCREEN_READER_PDF_KEY = 'screenReaderPdf';
 
   final Box<dynamic> settings_database;
 
@@ -34,6 +35,12 @@ class SettingService {
 
   Future<void> setCatalogEdition(CatalogEdition edition) =>
       settings_database.put(CatalogEdition.settingsKey, edition.number);
+
+  bool get screenReaderPdf =>
+      settings_database.get(SETTINGS_SCREEN_READER_PDF_KEY) == true;
+
+  Future<void> setScreenReaderPdf(bool enabled) =>
+      settings_database.put(SETTINGS_SCREEN_READER_PDF_KEY, enabled);
 
   Future<void> flush() async => settings_database.flush();
 }

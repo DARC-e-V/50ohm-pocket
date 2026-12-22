@@ -1,4 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- PDF classes are instantiated only after the native API/extension
+         check. Older devices use ACTION_VIEW and keep the app's minimum SDK. -->
+    <uses-sdk tools:overrideLibrary="androidx.pdf,androidx.pdf.core,androidx.pdf.document.service" />
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -14,6 +18,14 @@
         android:label="50Ohm"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.pdf-files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/pdf_file_paths" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

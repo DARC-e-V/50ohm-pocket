@@ -3,6 +3,7 @@ import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:fuenfzigohm/helpers/app_bloc_observer.dart';
+import 'package:fuenfzigohm/helpers/native_pdf_licenses.dart';
 import 'package:fuenfzigohm/repository/service/setting_service.dart';
 import 'package:fuenfzigohm/repository/setting_repository.dart';
 import 'package:fuenfzigohm/screens/aboutApp.dart';
@@ -19,6 +20,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  registerNativePdfLicenses();
   Bloc.observer = AppBlocObserver();
   runApp(
     FutureBuilder(

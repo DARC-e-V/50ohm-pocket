@@ -112,6 +112,30 @@ Dezember 2026“ und den 1. April 2027 aus dem offiziellen PDF-Vorwort fest.
 Die Originaldatei bleibt unverändert. Für beide Auflagen gelten vorerst die
 Hilfsmittel von 2024.
 
+Unter „Einstellungen → PDFs“ steht vor der „Danger Zone“ auf iOS der
+„VoiceOver-PDF-Modus“, auf Android der „TalkBack-PDF-Modus“. Er ist
+standardmäßig ausgeschaltet: Die Hilfsmittel verwenden dann wie bisher
+PDFx mit vertikalem Scrollen und Pinch-Zoom. Die Auswahl wird in der
+vorhandenen Hive-Einstellungsdatenbank gespeichert und beim nächsten Öffnen
+des Dokuments in Kursübersicht, Training und Prüfungssimulation angewandt.
+
+Im eingeschalteten Modus verwendet die gemeinsame Hilfsmittelansicht auf iOS
+eine eingebettete PDFKit-Ansicht und auf Android AndroidX PDF 1.0.0-beta01, adaptiert aus der
+DARC-App. Die nativen Text- und Accessibility-Knoten bleiben erhalten;
+Seitenwechsel sind zusätzlich über beschriftete Schaltflächen möglich.
+Android unterstützt die integrierte Ansicht ab API 35 oder ab API 31 mit
+SDK-Erweiterung 13. Auf älteren Geräten wird die PDF-Datei offline in den
+App-Cache kopiert und kann über einen auf diesen Ordner begrenzten
+FileProvider mit Leseberechtigung in einer PDF-App geöffnet werden.
+Die Mindestversion der App bleibt unverändert. AndroidX PDF benötigt zum
+Bauen SDK 36 mit Erweiterung 19; die globale Gradle-Konfiguration darf diese
+Erweiterung nicht zurücksetzen. Die nativen AndroidX-Lizenztexte stammen
+unverändert aus den verwendeten AARs und werden über LicenseRegistry ergänzt.
+Die Original-PDF von 2024 enthält auf mehreren Seiten fehlerhafte
+Zeichenzuordnungen (beispielsweise ab Seite 3). Sowohl PDFKit als auch AndroidX
+liefern dort teilweise unverständlichen Text. Für diese Seiten wird auf die
+angekündigte barrierefreie Hilfsmitteldatei der Bundesnetzagentur gewartet.
+
 ## LaTeX-Darstellung
 
 Fragen, Antworten und Prüfungssimulation verwenden gemeinsam

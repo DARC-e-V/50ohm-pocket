@@ -18,6 +18,12 @@ class SettingRepository {
 
   Set<int> get courseClass => service.courseClass;
   CatalogEdition get catalogEdition => service.catalogEdition;
+  bool get screenReaderPdf => service.screenReaderPdf;
+
+  Future<void> setScreenReaderPdf(bool enabled) async {
+    await service.setScreenReaderPdf(enabled);
+    await service.flush();
+  }
 
   Future<void> setCatalogEdition(CatalogEdition edition) async {
     // Validate the target before committing the setting. No learning data is

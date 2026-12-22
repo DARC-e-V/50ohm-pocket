@@ -19,7 +19,8 @@ version: 1.2.1+39
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
-  flutter: 3.47.0
+  # Match the Flutter SDK selected in .fvmrc.
+  flutter: ">=3.50.1"
 
 dependencies:
   flutter:
@@ -52,6 +53,9 @@ dependencies:
 
 dependency_overrides:
   intl: ^0.20.2
+  # Older versions reference Flutter's removed v1 Android embedding.
+  path_provider_android: '>=2.2.5 <3.0.0'
+  url_launcher_android: '>=6.3.3 <7.0.0'
 
 
 
