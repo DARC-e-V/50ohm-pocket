@@ -67,6 +67,40 @@ Die App lädt diese Daten nicht selbstständig. Aktualisierungen werden geprüft
 gemeinsam mit einem App-Release ausgeliefert und funktionieren anschließend
 vollständig offline.
 
+## Vierte Auflage importieren
+
+Das BNetzA-Archiv wird lokal importiert, ohne Fragen, SVGs, Alternativtexte oder
+die ursprünglichen Lizenzhinweise zu bearbeiten:
+
+```sh
+python3 tool/import_question_catalog4.py /pfad/PruefungsfragenZIPAuflage4.zip
+.fvm/flutter_sdk/bin/dart tool/update_question_assets.dart \
+  --question-index https://50ohm.de/assets/question_index.json \
+  --toc-base-url https://50ohm.de/assets/toc \
+  --assets-dir assets/questions4
+```
+
+Der Import schreibt `assets/questions4/Questions.json`, die originale
+`README.txt`, einen Quellennachweis `source.json` mit
+Archiv-Prüfsumme sowie die SVGs unter `assets/svgs4/`. Er prüft Fragenummern,
+Antworten, SVG-Verweise und vollständige direkte Alternativtexte vor dem
+Schreiben und überschreibt keine abweichenden vorhandenen Dateien.
+Mit `--assets-root` kann ein separates Testverzeichnis gewählt werden.
+Der zweite Befehl prüft und übernimmt den aktuellen 50ohm-Index und die TOCs
+für dieselbe Auflage. Vollständige Kursdateien werden nicht erzeugt.
+
+Die Alternativtexte stehen ausschließlich in `alt` und `alt_a` bis `alt_d`
+im Fragen-JSON. Die zusätzliche `Alternativtexte.json` aus dem Archiv wird
+nicht importiert oder mit der App ausgeliefert.
+
+Die Metadaten im Original-JSON nennen abweichend den 24. Dezember 2026 als
+Gültigkeitsbeginn. `source.json` hält separat die Bezeichnung „4. Auflage,
+Dezember 2026“ und den 1. April 2027 aus dem offiziellen PDF-Vorwort fest.
+Die Originaldatei bleibt unverändert. Die Auswahl der vierten Auflage und
+das angepasste LaTeX-Rendering werden in getrennten Schritten ergänzt;
+derzeit bleibt die dritte Auflage aktiv. Für beide gelten vorerst die
+Hilfsmittel von 2024.
+
 ## Äquivalenz zum bisherigen Datenbestand
 
 `test/fixtures/catalog3_courses.json` ist aus den sechs Kursdateien vor dem

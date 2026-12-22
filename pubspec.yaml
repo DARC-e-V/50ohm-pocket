@@ -89,6 +89,9 @@ flutter:
     - assets/questions3/
     - assets/questions3/toc/
     - assets/svgs3/
+    - assets/questions4/
+    - assets/questions4/toc/
+    - assets/svgs4/
     - assets/migrations/
     - assets/welcome/
     - assets/pdf/

@@ -27,6 +27,19 @@ class QuestionsLicensePage extends StatelessWidget {
                 ),
               ),
               SettingsTile(
+                title: Text('Bundesnetzagentur,\n4. Auflage, Dezember 2026\n'),
+                description: Text(
+                  'Prüfungsfragen zum Erwerb von Amateurfunkprüfungsbescheinigungen, '
+                  'Bundesnetzagentur, 4. Auflage, Dezember 2026\n\n'
+                  'www.bundesnetzagentur.de/amateurfunk\n\n'
+                  'Datenlizenz Deutschland – Namensnennung – Version 2.0 '
+                  '(www.govdata.de/dl-de/by-2-0)\n\n'
+                  'Änderungen: JSON-Dateiname angepasst; separate '
+                  'Lernwegzuordnung von 50ohm.de.',
+                  style: TextStyle(fontStyle: FontStyle.italic),
+                ),
+              ),
+              SettingsTile(
                 title: Text(""),
                 description: Semantics(
                   link: true,
