@@ -235,7 +235,9 @@ Links zu Auflage 3 verwenden `50ohm.de/past`, Links zu Auflage 4 `50ohm.de`.
 Umbau eingefroren; nur die Fragenobjekte sind durch ihre IDs ersetzt. Die
 Tests vergleichen sämtliche Kapitel, Überschriften, Section-IDs, Fragen und
 deren Reihenfolge sowie die daraus entstehenden Navigationspositionen mit
-dieser unabhängigen Referenz. Die bisherigen Lösungs- und Videozuordnungen
+dieser unabhängigen Referenz. Nur die obersten Kursnamen entsprechen inzwischen
+der Kursauswahl im Onboarding, etwa „N + E + A: Alles“ statt „Klasse A“.
+Die bisherigen Lösungs- und Videozuordnungen
 liegen ebenfalls als Testreferenzen vor. Diese Fixtures werden ausschließlich
 von Tests gelesen und nicht mit der App ausgeliefert.
 

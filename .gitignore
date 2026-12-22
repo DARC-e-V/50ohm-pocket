@@ -133,3 +133,5 @@ pubspec.lock
 
 # FVM Version Cache
 .fvm/
+# Widget Preview related
+.widget_preview/

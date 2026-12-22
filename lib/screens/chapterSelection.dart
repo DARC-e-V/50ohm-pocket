@@ -353,9 +353,10 @@ class _LearningmoduleState extends State<Learningmodule> {
                               headingLevel: 1,
                               child: Text(
                                 "${json.main_chapter_name()}",
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 35,
+                                  fontSize: mainchapter == -1 ? 28 : 35,
                                 ),
                               )),
                           Text(CatalogScope.editionOf(context).label),

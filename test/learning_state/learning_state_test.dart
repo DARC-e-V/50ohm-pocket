@@ -71,7 +71,7 @@ void main() {
     // The shared catalog was loaded outside the fake widget clock.
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
-    expect(find.text('Klasse N'), findsOneWidget);
+    expect(find.text('N: Neueinsteiger'), findsOneWidget);
     expect(find.text('Erste Schritte'), findsOneWidget);
     expect(find.text('Gelernt: 1'), findsOneWidget);
     expect(find.text('Konnte die Fragen nicht laden'), findsNothing);

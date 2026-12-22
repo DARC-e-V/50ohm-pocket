@@ -4,15 +4,14 @@ typedef CatalogAssetLoader = Future<String> Function(String path);
 
 const catalogCourseIds = ['N', 'E', 'NE', 'A', 'EA', 'NEA'];
 
-// Preserve the course names displayed by the app before courses were assembled
-// from the question index and TOCs. TOC titles name the website editions.
+// Match the course selection in onboarding. TOC titles name website editions.
 const _courseTitles = {
-  'N': 'Klasse N',
-  'E': 'Von Klasse N zu E',
-  'NE': 'Klasse E',
-  'A': 'Von Klasse E zu A',
-  'EA': 'Von Klasse N zu A',
-  'NEA': 'Klasse A',
+  'N': 'N: Neueinsteiger',
+  'E': 'N → E',
+  'NE': 'N + E: Erweitert',
+  'A': 'E → A',
+  'EA': 'N → A',
+  'NEA': 'N + E + A: Alles',
 };
 
 /// A single immutable question store with lightweight course structures.
