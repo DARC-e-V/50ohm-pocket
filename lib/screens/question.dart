@@ -110,8 +110,10 @@ class Question extends StatefulWidget {
   final QuestionReference? singleQuestion;
   final CatalogEdition? catalogEdition;
   final ContinuousLearningSession? continuousSession;
+  final String? learningMaterialUrl;
 
-  Question(this.context, this.subchapter, this.chapter, {this.catalogEdition})
+  Question(this.context, this.subchapter, this.chapter,
+      {this.catalogEdition, this.learningMaterialUrl})
       : practiceData = null,
         practiceQuestions = const [],
         continuousSession = null,
@@ -126,6 +128,7 @@ class Question extends StatefulWidget {
   })  : subchapter = const [],
         chapter = 0,
         practiceData = data,
+        learningMaterialUrl = null,
         practiceQuestions = questions,
         singleQuestion = null;
 
@@ -135,6 +138,7 @@ class Question extends StatefulWidget {
     this.catalogEdition,
   })  : subchapter = const [],
         chapter = 0,
+        learningMaterialUrl = null,
         practiceData = {
           "title": "Suchergebnis",
           "sections": [
@@ -500,6 +504,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
   }
 
   String _getSectionUrl() {
+    if (widget.learningMaterialUrl != null) return widget.learningMaterialUrl!;
     final selectedClasses = List<int>.from(
       DatabaseWidget.of(context).settings_database.get("Klasse") ?? [1, 2, 3],
     );

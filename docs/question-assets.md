@@ -213,6 +213,44 @@ originale 50ohm-JavaScript erzeugten Referenzwerten in
 Zusätzlich werden alle Formeln beider Auflagen geparst sowie schmale Ansichten,
 große Schrift, HTML und die zugängliche Ausgabe der Textbefehle geprüft.
 
+## Übungslinks aus der Website
+
+Die App registriert auf iOS und Android das Schema `fiftyohm`. Das feste Format
+für den späteren Website-Button lautet:
+
+```text
+fiftyohm://train?edition=4&course=NEA&section=erste_schritte
+```
+
+`edition` ist `3` oder `4`, `course` eines von `N`, `E`, `NE`, `A`, `EA`, `NEA`.
+`section` ist die vorhandene Abschnitts-Ident aus TOC und Fragenindex, keine
+Kapitelnummer. Alle drei Parameter sind erforderlich und müssen jeweils genau
+einmal vorkommen. Unbekannte Auflagen, Kurse oder Abschnitte werden mit einer
+verständlichen Meldung abgewiesen. Es werden nur die gebündelten Daten geladen.
+
+Der Link öffnet die normale Fragerunde dieses Abschnitts einschließlich ihrer
+Abschlussansicht. Kurs und Auflage gelten für diese Runde, ohne die allgemeine
+Kurs-, Auflagen- oder Lernmodusauswahl zu ändern. Bilder, Vorlesetexte,
+Lernmaterial-Link und Antwortereignisse verwenden die Quellauflage des Links.
+Der vorhandene Lernstand wird wie beim normalen Training fortgeführt; bei der
+Rückkehr zur Übersicht aktualisiert sich die Fortschrittsanzeige.
+
+Die vorhandene Flutter-Navigation verarbeitet Android-Kaltstarts. Ein vor dem
+Datenbankstart registrierter Listener puffert iOS-Startlinks und verarbeitet
+weitere Links bei laufender App. Die normale Startansicht bleibt unter der
+Fragerunde erhalten; auch vor dem Onboarding kann ein vollständiger Link zum
+Training verwendet werden. Die App verwendet dafür keine zusätzliche Bibliothek.
+
+Mit installiertem neuen Build lassen sich die Plattform-Links testen:
+
+```sh
+xcrun simctl openurl booted 'fiftyohm://train?edition=4&course=NEA&section=erste_schritte'
+adb shell 'am start -a android.intent.action.VIEW -d "fiftyohm://train?edition=4&course=NEA&section=erste_schritte"'
+```
+
+Auf iOS muss gegebenenfalls der Systemdialog zum Öffnen der App bestätigt werden.
+Der Generator und die Website werden in einem gesonderten Schritt angepasst.
+
 ## Auflage auswählen
 
 Im Onboarding wird vor der Kursauswahl der Prüfungstermin erklärt:

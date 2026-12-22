@@ -12,6 +12,7 @@ import 'package:fuenfzigohm/custom_libs/url_launcher.dart';
 import 'package:fuenfzigohm/custom_libs/section_urls.dart';
 import 'package:fuenfzigohm/learning/continuous_course.dart';
 import 'package:fuenfzigohm/learning/learning_mode.dart';
+import 'package:fuenfzigohm/navigation/app_route_observer.dart';
 import 'package:fuenfzigohm/screens/continuous_learning.dart';
 import 'package:fuenfzigohm/screens/question.dart';
 import 'package:fuenfzigohm/screens/settings.dart';
@@ -103,7 +104,28 @@ class Learningmodule extends StatefulWidget {
   createState() => _LearningmoduleState();
 }
 
-class _LearningmoduleState extends State<Learningmodule> {
+class _LearningmoduleState extends State<Learningmodule> with RouteAware {
+  ModalRoute<dynamic>? _observedRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route == _observedRoute) return;
+    appRouteObserver.unsubscribe(this);
+    _observedRoute = route;
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() => setState(() {});
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    super.dispose();
+  }
+
   bool reload = false;
   String? _overviewCourseKey;
   Future<List<String>>? _overviewQuestionIds;
