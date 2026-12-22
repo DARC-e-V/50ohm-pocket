@@ -185,8 +185,10 @@ class ProgressOverviewCard extends StatelessWidget {
                 height: 20,
               ),
               SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
+              Wrap(
+                alignment: WrapAlignment.spaceAround,
+                spacing: 12,
+                runSpacing: 8,
                 children: [
                   _LegendItem(
                     color: Colors.green,

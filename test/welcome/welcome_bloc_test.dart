@@ -1,4 +1,5 @@
 import 'package:mocktail/mocktail.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'package:test/test.dart';
 import 'package:bloc_test/bloc_test.dart';
 
@@ -8,6 +9,7 @@ import 'package:fuenfzigohm/ui/welcome/bloc/welcome_bloc.dart';
 class MockSettingRepository extends Mock implements SettingRepository {}
 
 void main() {
+  setUpAll(() => registerFallbackValue(CatalogEdition.third));
   group(WelcomeBloc, () {
     late SettingRepository settingRepository;
     late WelcomeBloc welcomeBloc;
@@ -21,6 +23,8 @@ void main() {
       when(() => settingRepository.setShowWelcomeScreen(any()))
           .thenAnswer((_) async {});
 
+      when(() => settingRepository.setCatalogEdition(any()))
+          .thenAnswer((_) async {});
       welcomeBloc = WelcomeBloc(
         settingRepository: settingRepository,
       );
@@ -65,21 +69,21 @@ void main() {
     );
 
     blocTest<WelcomeBloc, WelcomeState>(
-      'emits courseSelection when WelcomeStartEvent is added',
+      'opens catalog information before selecting a course',
       build: () => welcomeBloc,
       act: (bloc) => bloc.add(WelcomeStartEvent()),
       expect: () => [
-        WelcomeState(status: WelcomeStatus.courseSelection),
+        WelcomeState(status: WelcomeStatus.catalogSelection),
       ],
     );
 
     blocTest<WelcomeBloc, WelcomeState>(
-      'returns from course selection to the greeting during onboarding',
+      'returns from course selection to catalog selection',
       seed: () => WelcomeState(status: WelcomeStatus.courseSelection),
       build: () => welcomeBloc,
       act: (bloc) => bloc.add(WelcomeBackEvent()),
       expect: () => [
-        WelcomeState(status: WelcomeStatus.initial),
+        WelcomeState(status: WelcomeStatus.catalogSelection),
       ],
     );
 

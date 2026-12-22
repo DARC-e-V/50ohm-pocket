@@ -1,3 +1,6 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
 import 'dart:convert';
 
 import 'package:fuenfzigohm/constants.dart';
@@ -68,10 +71,10 @@ List<String> freeLearningOverviewQuestionIds(
 }
 
 Future<List<String>> loadFreeLearningOverviewQuestionIds(
-  Iterable<int> selectedClasses,
-) async {
-  final rawCatalog =
-      await rootBundle.loadString('assets/questions3/Questions.json');
+  Iterable<int> selectedClasses, {
+  CatalogEdition edition = CatalogEdition.third,
+}) async {
+  final rawCatalog = await rootBundle.loadString(edition.questionsPath);
   return freeLearningOverviewQuestionIds(
     jsonDecode(rawCatalog) as Map<String, dynamic>,
     selectedClasses,
@@ -90,6 +93,7 @@ String lessonRowTitle(Json json, int chapter, int row) =>
         : json.subchapter_name(chapter, row);
 
 class Learningmodule extends StatefulWidget {
+  Learningmodule({super.key});
   @override
   createState() => _LearningmoduleState();
 }
@@ -103,10 +107,12 @@ class _LearningmoduleState extends State<Learningmodule> {
     Iterable<int> selectedClasses,
   ) {
     final sortedClasses = selectedClasses.toList()..sort();
-    final courseKey = sortedClasses.join(',');
+    final edition = CatalogScope.editionOf(context);
+    final courseKey = '${edition.number}:${sortedClasses.join(',')}';
     if (_overviewQuestionIds == null || _overviewCourseKey != courseKey) {
       _overviewCourseKey = courseKey;
-      _overviewQuestionIds = loadFreeLearningOverviewQuestionIds(sortedClasses);
+      _overviewQuestionIds =
+          loadFreeLearningOverviewQuestionIds(sortedClasses, edition: edition);
     }
     return _overviewQuestionIds!;
   }
@@ -204,7 +210,7 @@ class _LearningmoduleState extends State<Learningmodule> {
                     itemBuilder: (content, index) {
                       return chapterbuilder(
                         context,
-                        'assets/questions3/Questions.json',
+                        CatalogScope.editionOf(context).questionsPath,
                         freeLearningPages[index],
                         overviewQuestionIds: overviewQuestionIds,
                         swipeHint: freeLearningSwipeHintForClasses(
@@ -252,7 +258,10 @@ class _LearningmoduleState extends State<Learningmodule> {
         break;
       case 1:
         Navigator.of(context)
-            .push(MaterialPageRoute(builder: (context) => Settingspage()));
+            .push(MaterialPageRoute(builder: (context) => Settingspage()))
+            .then((_) {
+          if (mounted) setState(() {});
+        });
         break;
       case 0:
         Navigator.of(context)
@@ -266,7 +275,9 @@ class _LearningmoduleState extends State<Learningmodule> {
 
   Widget chapterbuilder(var context, var path, var mainchapter,
       {String? swipeHint, Future<List<String>>? overviewQuestionIds}) {
+    final edition = CatalogScope.editionOf(context);
     return FutureBuilder(
+      key: ValueKey('${edition.number}:$path:$mainchapter'),
       future: Future.wait<Object>([
         Json(null).load(path, mainchapter, context),
         if (overviewQuestionIds != null) overviewQuestionIds,
@@ -281,7 +292,9 @@ class _LearningmoduleState extends State<Learningmodule> {
                   overviewQuestionIds:
                       results.length > 1 ? results[1] as List<String> : null),
               data,
-              mainchapter);
+              mainchapter,
+              edition: edition,
+              catalog: repositoryFor(edition).loadedCatalog);
         } else if (snapshot.hasError) {
           print(snapshot.error);
           return Text("Konnte die Fragen nicht laden");
@@ -293,7 +306,8 @@ class _LearningmoduleState extends State<Learningmodule> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 CircularProgressIndicator(),
-                Text("Inhalte werden geladen ..."),
+                const SizedBox(width: 12),
+                const Flexible(child: Text("Inhalte werden geladen ...")),
               ],
             ),
           );
@@ -337,6 +351,7 @@ class _LearningmoduleState extends State<Learningmodule> {
                               fontSize: 35,
                             ),
                           ),
+                          Text(CatalogScope.editionOf(context).label),
                           if (swipeHint != null) ...[
                             SizedBox(height: 6),
                             Text(

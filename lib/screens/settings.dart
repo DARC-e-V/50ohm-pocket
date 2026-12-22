@@ -3,6 +3,8 @@ import 'package:fuenfzigohm/learning_state/reset_learning_state.dart';
 import 'package:fuenfzigohm/main.dart';
 import 'package:flutter/material.dart';
 import 'package:settings_ui/settings_ui.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/screens/catalog_settings.dart';
 
 class Settingspage extends StatefulWidget {
   @override
@@ -232,8 +234,6 @@ class _settingsstate extends State<Settingspage> {
         leading: BackButton(
           onPressed: () {
             Navigator.of(context).pop();
-            Navigator.of(context).pop();
-            Navigator.of(context).pushNamed("/learn");
           },
         ),
         title: Text("Einstellungen"),
@@ -244,6 +244,15 @@ class _settingsstate extends State<Settingspage> {
             margin: EdgeInsetsDirectional.all(8.0),
             title: Text('Einstellungen zu Fragen'),
             tiles: <SettingsTile>[
+              SettingsTile.navigation(
+                title: const Text('Fragenkatalog'),
+                value: Text(CatalogScope.editionOf(context).label),
+                description: Text(CatalogScope.editionOf(context).validity),
+                onPressed: (context) => Navigator.of(context).push(
+                  MaterialPageRoute(
+                      builder: (_) => const CatalogSettingsPage()),
+                ),
+              ),
               SettingsTile.navigation(
                 title: Text("Schriftgröße"),
                 value: Text(_fontScaleLabel(appSettings.fontScale)),
@@ -256,7 +265,8 @@ class _settingsstate extends State<Settingspage> {
               SettingsTile.navigation(
                 title: Text("Design"),
                 value: Text(_themeModeLabel(appSettings.themeMode)),
-                description: Text("Wähle zwischen Hell-, Dunkel- oder Systemeinstellung."),
+                description: Text(
+                    "Wähle zwischen Hell-, Dunkel- oder Systemeinstellung."),
                 trailing: Icon(Icons.keyboard_arrow_right),
                 onPressed: (BuildContext context) {
                   _showThemeModeDialog(context, appSettings);

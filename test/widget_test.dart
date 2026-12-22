@@ -745,7 +745,7 @@ void main() {
     await SolutionIndex.load();
     expect(SolutionIndex.hasSolution('AB101'), isTrue);
     expect(SolutionIndex.hasSolution('AB103'), isFalse);
-    expect(SolutionIndex.urlFor('AB101'), 'https://50ohm.de/AB101.html');
+    expect(SolutionIndex.urlFor('AB101'), 'https://50ohm.de/past/AB101.html');
   });
 
   test('video availability is bundled for every question view', () async {
@@ -826,8 +826,7 @@ QuestionCatalog _reviewCatalog() => QuestionCatalog.fromSources(
                     {
                       'ident': 'test',
                       'title': 'Test',
-                      'video_url':
-                          'https://www.youtube.com/watch?v=test&t=12s',
+                      'video_url': 'https://www.youtube.com/watch?v=test&t=12s',
                     },
                   ],
                 },

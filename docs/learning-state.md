@@ -38,6 +38,19 @@ Punktzahl aber nicht.
 Dieses Modell erlaubt später andere Lernalgorithmen, Statistiken und das
 Zusammenführen mehrerer Geräte, ohne die Rohhistorie zu verlieren.
 
+## Wechsel zwischen Fragenkatalogen
+
+Auflage 3 und 4 teilen den Lernstand anhand der Fragenummer. Ein Wechsel
+kopiert oder löscht keine Antwortereignisse. Auch in der anderen Auflage
+fehlende Fragen behalten ihren Stand und ihre Lesezeichen und erscheinen
+beim Zurückwechseln wieder. Neue Fragen beginnen ohne Punkte.
+
+Die umnummerierte Frage `EI303` (Auflage 3) beziehungsweise `AI307` (Auflage 4)
+verwendet dieselbe Lernidentität und dasselbe Lesezeichen. `AD325` behält trotz
+inhaltlicher Anpassung ebenfalls ihren bisherigen Stand. Neue Antwortereignisse
+tragen die tatsächliche Fragenummer und die Quellauflage (`afu-2024-03` oder
+`afu-2026-12`); ältere Ereignisse werden nicht umgeschrieben.
+
 ## Üben
 
 Die offene Übungsrunde verwendet ausschließlich Fragen des ausgewählten

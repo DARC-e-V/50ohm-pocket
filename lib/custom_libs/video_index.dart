@@ -8,8 +8,9 @@ class VideoIndex {
     _questionUrls = (catalog ?? await edition3Catalog.load()).videoUrls;
   }
 
-  static bool hasVideo(String questionId) =>
-      _questionUrls.containsKey(questionId);
+  static bool hasVideo(String questionId, {QuestionCatalog? catalog}) =>
+      (catalog?.videoUrls ?? _questionUrls).containsKey(questionId);
 
-  static String? urlFor(String questionId) => _questionUrls[questionId];
+  static String? urlFor(String questionId, {QuestionCatalog? catalog}) =>
+      (catalog?.videoUrls ?? _questionUrls)[questionId];
 }

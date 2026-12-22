@@ -1,3 +1,6 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:fuenfzigohm/helpers/app_bloc_observer.dart';
 import 'package:fuenfzigohm/repository/service/setting_service.dart';
@@ -82,8 +85,10 @@ class _PocketAppState extends State<PocketApp> {
   void initState() {
     super.initState();
     _fontScaleNotifier = ValueNotifier<double>(widget.initialFontScale);
-    final savedThemeMode = widget.settingsDatabase.get("themeMode") as String? ?? "system";
-    _themeModeNotifier = ValueNotifier<ThemeMode>(_stringToThemeMode(savedThemeMode));
+    final savedThemeMode =
+        widget.settingsDatabase.get("themeMode") as String? ?? "system";
+    _themeModeNotifier =
+        ValueNotifier<ThemeMode>(_stringToThemeMode(savedThemeMode));
   }
 
   ThemeMode _stringToThemeMode(String value) {
@@ -151,49 +156,64 @@ class _PocketAppState extends State<PocketApp> {
               settings_database: widget.settingsDatabase,
             ),
           ),
-          child: ValueListenableBuilder<double>(
-            valueListenable: _fontScaleNotifier,
-            builder: (context, fontScale, _) {
-              return ValueListenableBuilder<ThemeMode>(
-                valueListenable: _themeModeNotifier,
-                builder: (context, themeMode, _) {
-                  return MaterialApp(
-                    theme: lightmode(),
-                    darkTheme: darkmode(),
-                    themeMode: themeMode,
-                    title: '50ohm-pocket',
-                    locale: const Locale('de', 'DE'),
-                    localizationsDelegates: const [
-                      GlobalMaterialLocalizations.delegate,
-                      GlobalWidgetsLocalizations.delegate,
-                      GlobalCupertinoLocalizations.delegate,
-                    ],
-                    supportedLocales: const [
-                      Locale('de', 'DE'),
-                    ],
-                    home: Welcome(),
-                    routes: {
-                      '/learn': (context) => Learningmodule(),
-                      '/welcome': (context) => Welcome(),
-                      '/appPackages': (context) => OssLicensesPage(),
-                      '/questionsLicenseNotice': (context) =>
-                          QuestionsLicensePage(),
-                      '/aboutApp': (context) => AboutAppPage(),
-                    },
-                    builder: (context, child) {
-                      final mediaQuery = MediaQuery.of(context);
-                      return MediaQuery(
-                        data: mediaQuery.copyWith(
-                          textScaler: TextScaler.linear(fontScale),
-                        ),
-                        child: child ?? const SizedBox.shrink(),
-                      );
-                    },
-                    debugShowCheckedModeBanner: false,
-                  );
-                },
+          child: ValueListenableBuilder<Box>(
+            valueListenable: widget.settingsDatabase.listenable(
+              keys: [CatalogEdition.settingsKey],
+            ),
+            builder: (context, settings, child) {
+              final edition = CatalogEdition.fromStored(
+                settings.get(CatalogEdition.settingsKey),
+              );
+              return CatalogScope(
+                edition: edition,
+                catalog: repositoryFor(edition).loadedCatalog,
+                child: child!,
               );
             },
+            child: ValueListenableBuilder<double>(
+              valueListenable: _fontScaleNotifier,
+              builder: (context, fontScale, _) {
+                return ValueListenableBuilder<ThemeMode>(
+                  valueListenable: _themeModeNotifier,
+                  builder: (context, themeMode, _) {
+                    return MaterialApp(
+                      theme: lightmode(),
+                      darkTheme: darkmode(),
+                      themeMode: themeMode,
+                      title: '50ohm-pocket',
+                      locale: const Locale('de', 'DE'),
+                      localizationsDelegates: const [
+                        GlobalMaterialLocalizations.delegate,
+                        GlobalWidgetsLocalizations.delegate,
+                        GlobalCupertinoLocalizations.delegate,
+                      ],
+                      supportedLocales: const [
+                        Locale('de', 'DE'),
+                      ],
+                      home: Welcome(),
+                      routes: {
+                        '/learn': (context) => Learningmodule(),
+                        '/welcome': (context) => Welcome(),
+                        '/appPackages': (context) => OssLicensesPage(),
+                        '/questionsLicenseNotice': (context) =>
+                            QuestionsLicensePage(),
+                        '/aboutApp': (context) => AboutAppPage(),
+                      },
+                      builder: (context, child) {
+                        final mediaQuery = MediaQuery.of(context);
+                        return MediaQuery(
+                          data: mediaQuery.copyWith(
+                            textScaler: TextScaler.linear(fontScale),
+                          ),
+                          child: child ?? const SizedBox.shrink(),
+                        );
+                      },
+                      debugShowCheckedModeBanner: false,
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
       ),

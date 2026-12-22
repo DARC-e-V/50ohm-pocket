@@ -1,3 +1,5 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -84,29 +86,35 @@ class QuestionSearchPage extends StatefulWidget {
 
 class _QuestionSearchPageState extends State<QuestionSearchPage> {
   bool _loaded = false;
+  CatalogEdition? _edition;
   List<QuestionSearchEntry> _questions = const [];
   List<QuestionSearchEntry> _matches = const [];
   String? _error;
 
   @override
-  void initState() {
-    super.initState();
-    _loadCatalog();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final edition = CatalogScope.editionOf(context);
+    if (_edition == edition) return;
+    _edition = edition;
+    _loaded = false;
+    _matches = const [];
+    _error = null;
+    _loadCatalog(edition);
   }
 
-  Future<void> _loadCatalog() async {
+  Future<void> _loadCatalog(CatalogEdition edition) async {
     try {
-      final raw =
-          await rootBundle.loadString('assets/questions3/Questions.json');
+      final raw = await rootBundle.loadString(edition.questionsPath);
       final catalog = jsonDecode(raw) as Map<String, dynamic>;
       final questions = buildQuestionSearchIndex(catalog);
-      if (!mounted) return;
+      if (!mounted || _edition != edition) return;
       setState(() {
         _loaded = true;
         _questions = questions;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || _edition != edition) return;
       setState(() => _error = 'Die Fragen konnten nicht geladen werden.');
       debugPrint('Could not load question search catalog: $error');
     }
@@ -119,9 +127,11 @@ class _QuestionSearchPageState extends State<QuestionSearchPage> {
   }
 
   void _openQuestion(QuestionSearchEntry question) {
+    final edition = _edition;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => Question.single(context, question.data),
+        builder: (_) =>
+            Question.single(context, question.data, catalogEdition: edition),
       ),
     );
   }

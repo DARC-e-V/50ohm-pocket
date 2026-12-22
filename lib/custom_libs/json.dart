@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
 import 'package:fuenfzigohm/custom_libs/database.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -60,12 +63,13 @@ class Json {
 
   Future<Map<String, dynamic>> load(
       final String questionpath, int mainchapter, BuildContext context) async {
+    final edition = CatalogScope.editionOf(context);
     if (mainchapter == -1) {
       // Here questionpath is a course ID, not a duplicated JSON asset.
-      data = await edition3Catalog.loadCourse(questionpath);
+      data = await repositoryFor(edition).loadCourse(questionpath);
       return data!;
     }
-    var rawdata = await rootBundle.loadString(questionpath);
+    var rawdata = await rootBundle.loadString(edition.questionsPath);
     Map<String, dynamic> importedData = jsonDecode(rawdata);
     final storedClasses =
         DatabaseWidget.of(context).settings_database.get("Klasse");
@@ -302,12 +306,16 @@ class Json {
 class JsonWidget extends InheritedWidget {
   final Map<String, dynamic>? json;
   final int mainchapter;
+  final CatalogEdition edition;
+  final QuestionCatalog? catalog;
 
-  const JsonWidget(Widget child, this.json, this.mainchapter)
+  const JsonWidget(Widget child, this.json, this.mainchapter,
+      {this.edition = CatalogEdition.third, this.catalog})
       : super(child: child);
 
   @override
-  bool updateShouldNotify(covariant InheritedWidget oldWidget) => false;
+  bool updateShouldNotify(covariant JsonWidget oldWidget) =>
+      edition != oldWidget.edition || !identical(json, oldWidget.json);
 
   static JsonWidget? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<JsonWidget>();

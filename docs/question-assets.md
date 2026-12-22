@@ -96,10 +96,24 @@ nicht importiert oder mit der App ausgeliefert.
 Die Metadaten im Original-JSON nennen abweichend den 24. Dezember 2026 als
 Gültigkeitsbeginn. `source.json` hält separat die Bezeichnung „4. Auflage,
 Dezember 2026“ und den 1. April 2027 aus dem offiziellen PDF-Vorwort fest.
-Die Originaldatei bleibt unverändert. Die Auswahl der vierten Auflage und
-das angepasste LaTeX-Rendering werden in getrennten Schritten ergänzt;
-derzeit bleibt die dritte Auflage aktiv. Für beide gelten vorerst die
-Hilfsmittel von 2024.
+Die Originaldatei bleibt unverändert. Für beide Auflagen gelten vorerst die
+Hilfsmittel von 2024. Das angepasste LaTeX-Rendering folgt separat.
+
+## Auflage auswählen
+
+Im Onboarding wird vor der Kursauswahl der Prüfungstermin erklärt:
+bis einschließlich 31. März 2027 die dritte Auflage, ab 1. April 2027 die
+vierte. Die Auswahl wird unter `catalogEdition` als `3` oder `4` gespeichert.
+Bestehende Installationen ohne diese Einstellung verwenden weiterhin Auflage 3.
+Unter „Einstellungen → Fragenkatalog“ ist der Wechsel in beide Richtungen
+möglich; Kurs und Sortierung bleiben erhalten.
+
+`CatalogScope` stellt die aktive Auflage bereit. Fragen, Kurse, Suche,
+Lesezeichen, Übung und Prüfungssimulation verwenden deren Quellen. Bilder
+kommen entsprechend aus `svgs3` oder `svgs4`. Offene Fragen und Prüfungsdaten
+behalten ihre Quellauflage. Beim bestätigten Wechsel wird zur Lernübersicht
+zurückgekehrt, damit keine Ansichten des alten Katalogs offen bleiben.
+Links zu Auflage 3 verwenden `50ohm.de/past`, Links zu Auflage 4 `50ohm.de`.
 
 ## Äquivalenz zum bisherigen Datenbestand
 

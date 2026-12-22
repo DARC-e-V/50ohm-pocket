@@ -1,3 +1,4 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -159,16 +160,19 @@ class ExamCatalogQuestion {
   final String part;
   final List<int> category;
   final Map<String, dynamic> data;
+  final CatalogEdition edition;
 
   const ExamCatalogQuestion({
     required this.id,
     required this.part,
     required this.category,
     required this.data,
+    this.edition = CatalogEdition.third,
   });
 }
 
-List<ExamCatalogQuestion> buildExamCatalog(Map<String, dynamic> catalog) {
+List<ExamCatalogQuestion> buildExamCatalog(Map<String, dynamic> catalog,
+    {CatalogEdition edition = CatalogEdition.third}) {
   final result = <ExamCatalogQuestion>[];
   final sections = catalog['sections'];
   if (sections is! List) return result;
@@ -181,6 +185,7 @@ List<ExamCatalogQuestion> buildExamCatalog(Map<String, dynamic> catalog) {
       sectionIndex,
       const [],
       result,
+      edition,
     );
   }
   return result;
@@ -191,6 +196,7 @@ void _walkExamSection(
   int mainSection,
   List<int> category,
   List<ExamCatalogQuestion> result,
+  CatalogEdition edition,
 ) {
   final questions = section['questions'];
   if (questions is List) {
@@ -205,6 +211,7 @@ void _walkExamSection(
         part: part,
         category: List.unmodifiable(category),
         data: question,
+        edition: edition,
       ));
     }
   }
@@ -219,6 +226,7 @@ void _walkExamSection(
       mainSection,
       [...category, childIndex],
       result,
+      edition,
     );
   }
 }

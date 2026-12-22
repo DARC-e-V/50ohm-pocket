@@ -1,3 +1,5 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -15,26 +17,31 @@ class BookmarksPage extends StatefulWidget {
 class _BookmarksPageState extends State<BookmarksPage> {
   List<String> _bookmarkedQuestions = const [];
   late Json json;
+  CatalogEdition? _edition;
   List<QuestionSearchEntry> _questionIndex = const [];
 
   @override
   void initState() {
     super.initState();
     json = Json({});
-    _loadCatalog();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _loadBookmarks();
+    final edition = CatalogScope.editionOf(context);
+    if (_edition == edition) return;
+    _edition = edition;
+    _questionIndex = const [];
+    _loadCatalog(edition);
   }
 
-  Future<void> _loadCatalog() async {
+  Future<void> _loadCatalog(CatalogEdition edition) async {
     try {
-      final raw = await rootBundle.loadString('assets/questions3/Questions.json');
+      final raw = await rootBundle.loadString(edition.questionsPath);
       final catalog = jsonDecode(raw) as Map<String, dynamic>;
-      if (!mounted) return;
+      if (!mounted || _edition != edition) return;
       setState(() {
         json = Json(catalog);
         _questionIndex = buildQuestionSearchIndex(json.data);
@@ -50,7 +57,8 @@ class _BookmarksPageState extends State<BookmarksPage> {
       return;
     }
 
-    final bookmarks = db.bookmarks_database.get('bookmarks') as List<dynamic>? ?? [];
+    final bookmarks =
+        db.bookmarks_database.get('bookmarks') as List<dynamic>? ?? [];
     setState(() {
       _bookmarkedQuestions = List<String>.from(bookmarks);
     });
@@ -61,7 +69,8 @@ class _BookmarksPageState extends State<BookmarksPage> {
     if (db == null) return;
 
     setState(() {
-      _bookmarkedQuestions.remove(questionId);
+      _bookmarkedQuestions.removeWhere(
+          (id) => learningQuestionId(id) == learningQuestionId(questionId));
       db.bookmarks_database.put('bookmarks', _bookmarkedQuestions);
     });
   }
@@ -69,9 +78,11 @@ class _BookmarksPageState extends State<BookmarksPage> {
   Map<String, dynamic>? _findQuestionData(String questionId) {
     try {
       final normalized = normalizeQuestionNumber(questionId);
-      final matches = _questionIndex.where((entry) => 
-          normalizeQuestionNumber(entry.questionId) == normalized).toList();
-      
+      final matches = _questionIndex
+          .where((entry) =>
+              normalizeQuestionNumber(entry.questionId) == normalized)
+          .toList();
+
       if (matches.isNotEmpty) {
         return matches.first.data;
       }
@@ -85,13 +96,17 @@ class _BookmarksPageState extends State<BookmarksPage> {
     try {
       final questionData = _findQuestionData(questionId);
       if (questionData != null) {
-        Navigator.of(context).push(
+        final edition = _edition;
+        Navigator.of(context)
+            .push(
           MaterialPageRoute(
-            builder: (_) => Question.single(context, questionData),
+            builder: (_) =>
+                Question.single(context, questionData, catalogEdition: edition),
           ),
-        ).then((_) => setState(() {
-          _loadBookmarks(); // Reload in case bookmark status changed
-        }));
+        )
+            .then((_) {
+          if (mounted) _loadBookmarks();
+        });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text("Frage $questionId nicht gefunden")),
@@ -106,7 +121,11 @@ class _BookmarksPageState extends State<BookmarksPage> {
 
   @override
   Widget build(BuildContext context) {
-    final questions = List<String>.from(_bookmarkedQuestions)
+    final questions = _bookmarkedQuestions
+        .map((id) => (_edition ?? CatalogEdition.third).questionId(id))
+        .where((id) => _questionIndex.any((entry) => entry.questionId == id))
+        .toSet()
+        .toList()
       ..sort((a, b) => a.compareTo(b));
 
     return Scaffold(

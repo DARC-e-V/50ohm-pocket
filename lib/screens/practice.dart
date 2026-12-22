@@ -1,4 +1,5 @@
 import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
 import 'package:flutter/material.dart';
 
 import 'package:fuenfzigohm/custom_libs/database.dart';
@@ -119,7 +120,8 @@ class _PracticePageState extends State<PracticePage> {
       final courseId = CourseClass.getCourseId(
         selectedClasses.isEmpty ? <int>{1} : selectedClasses,
       );
-      final data = await edition3Catalog.loadCourse(courseId);
+      final edition = CatalogScope.editionOf(context);
+      final data = await repositoryFor(edition).loadCourse(courseId);
       final references = Json(data).getQuestionReferences(-1);
       final answeredIds = DatabaseWidget.of(context)
           .learningStateRepository
@@ -139,7 +141,8 @@ class _PracticePageState extends State<PracticePage> {
 
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => Question.practice(context, data, available),
+          builder: (_) => Question.practice(context, data, available,
+              catalogEdition: edition),
         ),
       );
     } catch (error) {

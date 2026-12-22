@@ -1,3 +1,5 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+
 String courseIdFromSelectedClasses(List<int> selectedClasses) {
   final sorted = List<int>.from(selectedClasses)..sort();
   switch (sorted.join(',')) {
@@ -433,8 +435,9 @@ const Map<String, String> _subsectionSlugs = {
   'Verstöße und Folgen':                          'verstoesse_und_folgen.html',
 };
 
-String? subsectionUrl(String course, String subsectionTitle) {
+String? subsectionUrl(String course, String subsectionTitle,
+    {CatalogEdition edition = CatalogEdition.third}) {
   final slug = _subsectionSlugs[subsectionTitle];
   if (slug == null) return null;
-  return 'https://50ohm.de/${course}_$slug';
+  return edition.websiteUrl('${course}_$slug');
 }

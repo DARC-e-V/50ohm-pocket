@@ -1,3 +1,7 @@
+import 'package:fuenfzigohm/catalog/catalog_edition.dart';
+import 'package:fuenfzigohm/catalog/catalog_repository.dart';
+import 'package:fuenfzigohm/catalog/catalog_scope.dart';
+import 'package:fuenfzigohm/catalog/question_catalog.dart';
 import "package:html/parser.dart";
 import "package:html/dom.dart" as dom;
 import 'dart:math';
@@ -89,8 +93,9 @@ class Question extends StatefulWidget {
   final Map<String, dynamic>? practiceData;
   final List<QuestionReference> practiceQuestions;
   final QuestionReference? singleQuestion;
+  final CatalogEdition? catalogEdition;
 
-  Question(this.context, this.subchapter, this.chapter)
+  Question(this.context, this.subchapter, this.chapter, {this.catalogEdition})
       : practiceData = null,
         practiceQuestions = const [],
         singleQuestion = null;
@@ -98,8 +103,9 @@ class Question extends StatefulWidget {
   Question.practice(
     this.context,
     Map<String, dynamic> data,
-    List<QuestionReference> questions,
-  )   : subchapter = const [],
+    List<QuestionReference> questions, {
+    this.catalogEdition,
+  })  : subchapter = const [],
         chapter = 0,
         practiceData = data,
         practiceQuestions = questions,
@@ -107,8 +113,9 @@ class Question extends StatefulWidget {
 
   Question.single(
     this.context,
-    Map<String, dynamic> question,
-  )   : subchapter = const [],
+    Map<String, dynamic> question, {
+    this.catalogEdition,
+  })  : subchapter = const [],
         chapter = 0,
         practiceData = {
           "title": "Suchergebnis",
@@ -149,6 +156,8 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
   final context, chapter;
 
   late Json json;
+  late final CatalogEdition _edition;
+  QuestionCatalog? _catalog;
   late final PracticeQuestionSelector _practiceSelector;
   QuestionReference? _practiceReference;
   int _practiceAnswered = 0;
@@ -190,6 +199,10 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
 
   @override
   initState() {
+    _edition = widget.catalogEdition ??
+        JsonWidget.maybeOf(context)?.edition ??
+        CatalogScope.editionOf(context);
+    _catalog = repositoryFor(_edition).loadedCatalog;
     questreslist = List.generate(subchapter.length == 0 ? 1 : subchapter.length,
         (index) => List.empty(growable: true));
     questionkey = 0;
@@ -240,7 +253,8 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
     if (db == null) return false;
     final bookmarks =
         db.bookmarks_database.get('bookmarks') as List<dynamic>? ?? [];
-    return bookmarks.contains(_questionId);
+    return bookmarks.any((id) =>
+        learningQuestionId(id.toString()) == learningQuestionId(_questionId));
   }
 
   void _toggleBookmark() {
@@ -252,21 +266,24 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
           db.bookmarks_database.get('bookmarks') as List<dynamic>? ?? [];
       final bookmarksList = List<String>.from(bookmarks);
 
-      if (bookmarksList.contains(_questionId)) {
-        bookmarksList.remove(_questionId);
+      if (bookmarksList.any(
+          (id) => learningQuestionId(id) == learningQuestionId(_questionId))) {
+        bookmarksList.removeWhere(
+            (id) => learningQuestionId(id) == learningQuestionId(_questionId));
       } else {
         bookmarksList.add(_questionId);
       }
 
       db.bookmarks_database.put('bookmarks', bookmarksList);
-      _isBookmarked = bookmarksList.contains(_questionId);
+      _isBookmarked = bookmarksList.any(
+          (id) => learningQuestionId(id) == learningQuestionId(_questionId));
     });
   }
 
   void _selectMenuAction(QuestionMenuAction action) {
     switch (action) {
       case QuestionMenuAction.video:
-        launchExternalURL(VideoIndex.urlFor(_questionId)!);
+        launchExternalURL(VideoIndex.urlFor(_questionId, catalog: _catalog)!);
         break;
       case QuestionMenuAction.learningMaterial:
         launchURL(_getSectionUrl());
@@ -361,14 +378,14 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
             ],
           ),
           actions: [
-            if (SolutionIndex.hasSolution(_questionId))
+            if (SolutionIndex.hasSolution(_questionId, catalog: _catalog))
               IconButton(
                 icon: Icon(Icons.lightbulb, color: Colors.amber),
                 tooltip: "Lösungshinweis auf 50ohm.de",
                 onPressed: () => launchURL(_getSolutionUrl()),
               ),
             QuestionActionsMenu(
-              hasVideo: VideoIndex.hasVideo(_questionId),
+              hasVideo: VideoIndex.hasVideo(_questionId, catalog: _catalog),
               showLearningMaterial: DatabaseWidget.of(context)
                       .settings_database
                       .get("courseOrdering") ??
@@ -455,11 +472,12 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
     final subsectionTitle = _subchapter == null
         ? json.chapter_names(_chapter).toString()
         : json.subchapter_name(_chapter, _subchapter).toString();
-    return subsectionUrl(course, subsectionTitle) ?? 'https://50ohm.de';
+    return subsectionUrl(course, subsectionTitle, edition: _edition) ??
+        _edition.websiteUrl('');
   }
 
   String _getSolutionUrl() {
-    return SolutionIndex.urlFor(_questionId);
+    return SolutionIndex.urlFor(_questionId, edition: _edition);
   }
 
   Widget questionImage(BuildContext context, String url,
@@ -526,15 +544,16 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
                 0.0,
               ]);
 
-    if (illegalImages.contains(url)) {
+    if (_edition == CatalogEdition.third && illegalImages.contains(url)) {
       image = Padding(
         padding: const EdgeInsets.all(8.0),
         child: ColorFiltered(
             colorFilter: colorFilter,
-            child: Image.asset("assets/svgs3/$url.png", width: imageScaleWidth)),
+            child: Image.asset("${_edition.imagesDirectory}/$url.png",
+                width: imageScaleWidth)),
       );
     } else {
-      image = SvgPicture.asset("assets/svgs3/$url.svg",
+      image = SvgPicture.asset("${_edition.imagesDirectory}/$url.svg",
           colorFilter: colorFilter, width: imageScaleWidth);
     }
     ;
@@ -696,6 +715,7 @@ class _Questionstate extends State<Question> with TickerProviderStateMixin {
           questionId: _questionId,
           correct: correct,
           selectedAnswerKey: selectedAnswerKey,
+          edition: _edition,
         );
 
     for (int i = 0; i < ShuffledAnswers.length; i++) {
